@@ -1,9 +1,10 @@
 # Known gaps
 
-- No held-out list, no Harbor runs, and no `RESULTS.md`. The smoke in this environment checked nothing against a provider: no `OPENROUTER_API_KEY` or `GEMINI_API_KEY` was available to the plugin, and Pi was not run.
+- `HELDOUT.md` is committed and has not been run. There are no Harbor outputs and no `RESULTS.md`. Do not start A, B, or Best until that is asked for. The earlier smoke in this environment sent no provider request.
 - The 9 Dec 2026 probe (Pi 1.8.0, other Gemini models) reported `cache_read` and `cache_write` as 0 on every call. If Hydrogen or Nemotron do the same, the warm/cold estimates will not match the bill. The trace keeps both numbers so the drift is visible.
 - Nemotron's cache-read rate is the OpenRouter headline ($0.10, checked 11 Dec 2026). Other hosts on that page differ. Cache-write premium is unpublished for both models and is modelled as $0.
-- The lower reference price is the paid list. The route we call is `:free`, whose own page lists $0. Actual spend is $0 either way. Reference spend is not an invoice.
+- The lower reference price is the paid list. The route we call is `:free`, whose own page lists $0. Actual spend is $0 either way. List-price cost is computed, not paid.
+- `scripts/import-harbor-run.ts` prices every token in a Best run at the lower list. If Best stepped up to Gemini, that task total is not the sum of each call at the list price of the model that ran. The receipt is the per-call sum. `gen-results` prints the run file's `reference_usd` as `list_price_usd`.
 - Gemini quota is per project. Extra keys in one project do not add quota. Extra OpenRouter keys may not raise the free-tier limit. The pool still rotates and logs the slot id.
 - Key rotation writes `process.env`. If Pi has already copied the key into its auth store, the next request may keep the old key. `scripts/run-heldout.sh` passes the key values into Harbor's arguments, so they can show up in the process list. They are not written into the repo.
 - A 429/503 is only allowed to change model on a later turn, and only after the error state machine says to leave the provider. Pi's own retries may not wait for the 250ms / 500ms backoff.

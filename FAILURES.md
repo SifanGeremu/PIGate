@@ -1,6 +1,6 @@
 # FAILURES
 
-No held-out run has been made. `HELDOUT.md` is not in this repo, and `runs/` has no task output.
+No held-out run has been made. `HELDOUT.md` is committed and has not been run. `runs/` has no task output.
 
 No plugin failure has been observed, so none of the three scenarios in `PREDICTIONS.md` has happened or failed to happen in a scored run. There is no Brier score until those runs exist. Do not treat the probabilities as a score.
 

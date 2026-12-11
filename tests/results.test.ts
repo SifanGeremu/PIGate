@@ -56,7 +56,11 @@ test("the table copies run files and names where Best did worse", () => {
   assert.match(md, /\| ok \| A \| true \| 100 \|/);
   assert.match(md, /\| worse \| Best \| false \|/);
   assert.match(md, /worse: Best failed and A passed/);
-  assert.match(md, /costlier: Best reference spend 0.2 is higher than A 0.1/);
+  assert.match(md, /computed, not paid/);
+  assert.match(md, /\| list_price_usd \| actual_usd \|/);
+  assert.match(md, /\| ok \| A \| true \| 100 \| 20 \| 0 \| 0 \| 0.1 \| 0 \|/);
+  assert.match(md, /Price gap checked .* input 6x, output 3.75x/);
+  assert.match(md, /costlier: Best list-price cost 0.2 is higher than A 0.1/);
   assert.doesNotMatch(md, /ok: Best/);
 });
 
