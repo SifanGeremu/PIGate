@@ -1,5 +1,6 @@
 # Known gaps
 
+- Before the first push, I rewrote local git history (non-PREDICTIONS files). PREDICTIONS.md content was not changed. Its commit is bfb01e669e29ca91e530b435cd98ac27cf72ec26, dated 2026-12-11, before any held-out run.
 - `HELDOUT.md` is committed and has not been run. There are no Harbor outputs and no `RESULTS.md`. Do not start A, B, or Best until that is asked for. The earlier smoke in this environment sent no provider request.
 - The 9 Dec 2026 probe (Pi 1.8.0, other Gemini models) reported `cache_read` and `cache_write` as 0 on every call. If Hydrogen or Nemotron do the same, the warm/cold estimates will not match the bill. The trace keeps both numbers so the drift is visible.
 - Nemotron's cache-read rate is the OpenRouter headline ($0.10, checked 11 Dec 2026). Other hosts on that page differ. Cache-write premium is unpublished for both models and is modelled as $0.
