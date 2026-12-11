@@ -1,0 +1,16 @@
+# CLAIMS
+
+Confidence is how sure this claim is. None of these reach past the files named. There are no held-out results.
+
+| Claim | Confidence | File |
+| --- | --- | --- |
+| On 11 Dec 2026 the published lists were Gemini 4 Hydrogen $1.50 / $7.50 and Nemotron 3 Ultra $0.25 / $2.00, a 6× and 3.75× gap. | 0.6 | `plugin/src/prices.ts`. The pages were read that day. They can move, and OpenRouter's hosts do not all post the headline rate. |
+| The free routes are recorded as actual spend $0. | 0.7 | `plugin/src/prices.ts` `actualUsd`. This is what the code writes. It is not a provider invoice from this repo. |
+| A floor is applied after the engine, and task text cannot lower it. A broken floor key selects the higher model. | 0.9 | `tests/decide.test.ts`, `plugin/src/core/policy.ts` |
+| The two engines share one interface and are swapped without editing the policy. | 0.9 | `tests/decide.test.ts`, `plugin/src/core/engines/interface.ts` |
+| At 33k tokens and 512 output, a warm Gemini stay ($0.006315) is cheaper than a cold Nemotron switch ($0.009274). Compaction prices that stay at $0.05334. | 0.9 | `tests/cost.test.ts`, `tests/decide.test.ts`. This is the formula, not a provider bill. |
+| A single tool failure does not step down in Best when the cold drop would be cheaper. | 0.8 | `tests/decide.test.ts`. The latch depends on Pi setting `isError`, which is not shown in a live trace here. |
+| `RESULTS.md` is produced only by `scripts/gen-results.ts`, which refuses a missing id, an extra id, or a Best trace without an outcome. | 0.9 | `tests/results.test.ts` |
+| `setModel` during `turn_start` changes the model for that turn's request on Pi 1.9.1 for this pair. | 0.3 | Not retested here. The 9 Dec 2026 probe saw it on Pi 1.8.0 for two Gemini models over RPC. |
+
+No claim says Best beats A or B. That comparison does not exist yet.

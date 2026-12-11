@@ -1,0 +1,19 @@
+# Known gaps
+
+- No held-out list, no Harbor runs, and no `RESULTS.md`. The smoke in this environment checked nothing against a provider: no `OPENROUTER_API_KEY` or `GEMINI_API_KEY` was available to the plugin, and Pi was not run.
+- The 9 Dec 2026 probe (Pi 1.8.0, other Gemini models) reported `cache_read` and `cache_write` as 0 on every call. If Hydrogen or Nemotron do the same, the warm/cold estimates will not match the bill. The trace keeps both numbers so the drift is visible.
+- Nemotron's cache-read rate is the OpenRouter headline ($0.10, checked 11 Dec 2026). Other hosts on that page differ. Cache-write premium is unpublished for both models and is modelled as $0.
+- The lower reference price is the paid list. The route we call is `:free`, whose own page lists $0. Actual spend is $0 either way. Reference spend is not an invoice.
+- Gemini quota is per project. Extra keys in one project do not add quota. Extra OpenRouter keys may not raise the free-tier limit. The pool still rotates and logs the slot id.
+- Key rotation writes `process.env`. If Pi has already copied the key into its auth store, the next request may keep the old key. `scripts/run-heldout.sh` passes the key values into Harbor's arguments, so they can show up in the process list. They are not written into the repo.
+- A 429/503 is only allowed to change model on a later turn, and only after the error state machine says to leave the provider. Pi's own retries may not wait for the 250ms / 500ms backoff.
+- `setModel` on Pi 1.9.1 for this cross-provider pair was not run. The adapter treats `false` as stay.
+- The Harbor mount assumes the agent home is `/root`. If it is not, Pi will not load the plugin and Best will be whatever `-m` pinned.
+- Prefix size comes from `getContextUsage()`. When that is missing, economic switches are refused. A floor or a provider failure can still switch, and the estimate then uses a zero prefix. That estimate is weaker.
+- Latency is the plugin's wall clock around the previous assistant message, not the provider's latency.
+- A tool failure latches for the whole session only when Pi sets `isError` on `tool_execution_end`. A test command that exits non-zero but returns a normal tool result does not latch, so a step-down can still happen. Later easy turns in a session that did latch will not step down.
+- `policy.yaml` is JSON plus `#` comments. It is valid YAML. The loader does not accept arbitrary YAML.
+- Traces store a 2,000 character excerpt of the task text (`TASK_TEXT_EXCERPT`), plus the full character count. They are not a full prompt replay.
+- Sensitive paths that are neither under `auth/` or `payments/` nor marked `TURN: review|plan` get no floor.
+- Configs A and B skip floors on purpose.
+- The receipt's pinned baseline is a reprice of the same tokens, not a run of config A.
