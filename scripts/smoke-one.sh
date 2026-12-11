@@ -19,6 +19,11 @@ if [ -z "${GEMINI_API_KEY:-}" ] || [ -z "${OPENROUTER_API_KEY:-}" ]; then
   exit 1
 fi
 
+case "$ID" in
+  */*) TASK="$ID" ;;
+  *) TASK="swe-rebench/$ID" ;;
+esac
+
 mkdir -p smoke-runs smoke-traces
 harbor run \
   -y \
@@ -26,7 +31,7 @@ harbor run \
   -a pi \
   --ak version=1.9.1 \
   -m openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
-  -i "$ID" \
+  -i "$TASK" \
   -o "smoke-runs/$ID/harbor" \
   --ae "PIGATE_MODE=Best" \
   --ae "PIGATE_TASK_ID=$ID" \

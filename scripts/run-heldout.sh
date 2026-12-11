@@ -33,12 +33,16 @@ mkdir -p "runs/$CONFIG" traces
 while IFS= read -r ID || [ -n "$ID" ]; do
   ID="${ID%%$'\r'}"
   [ -z "$ID" ] && continue
+  case "$ID" in
+    */*) TASK="$ID" ;;
+    *) TASK="swe-rebench/$ID" ;;
+  esac
   harbor run \
     -d swe-rebench/swe-rebench-leaderboard \
     -a pi \
     --ak version=1.9.1 \
     -m "$MODEL" \
-    -i "$ID" \
+    -i "$TASK" \
     -o "runs/$CONFIG/$ID/harbor" \
     --ae "PIGATE_MODE=$MODE" \
     --ae "PIGATE_TASK_ID=$ID" \
