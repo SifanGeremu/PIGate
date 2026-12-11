@@ -4,7 +4,9 @@
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { referenceUsd, PRICES, actualUsd } from "../plugin/src/prices.ts";
+import { HIGHER_MODEL, LOWER_MODEL } from "../plugin/src/core/engines/models.ts";
+import { taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
+import { actualUsd } from "../plugin/src/prices.ts";
 
 const config = process.argv[2];
 const taskId = process.argv[3];
@@ -52,7 +54,7 @@ if (passed === null || !sawTokens) {
   process.exit(1);
 }
 
-const price = config === "A" ? PRICES.higher : PRICES.lower;
+const model = config === "A" ? HIGHER_MODEL : LOWER_MODEL;
 const body: Record<string, unknown> = {
   task_id: taskId,
   config,
@@ -62,7 +64,9 @@ const body: Record<string, unknown> = {
   cache_read_tokens: cacheRead,
   cache_write_tokens: cacheWrite,
   actual_usd: actualUsd(),
-  reference_usd: referenceUsd({ input, output, cacheRead, cacheWrite }, price),
+  reference_usd: taskListPriceUsd([
+    { model, usage: { input, output, cacheRead, cacheWrite } },
+  ]).usd,
   receipt: null,
 };
 if (config === "Best") {

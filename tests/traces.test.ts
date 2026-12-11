@@ -8,6 +8,7 @@ import { applySubtaskSpec, findSubtaskSpec } from "../plugin/src/pi/subtask.ts";
 import { pathsIn, turnClassIn, userTextFromEntries } from "../plugin/src/pi/snapshot.ts";
 import { TRACE_FIELDS, attachOutcome, traceFromDecision, usageFromUnknown, writeTraces } from "../plugin/src/pi/traces.ts";
 import { buildReceipt } from "../plugin/src/pi/receipt.ts";
+import { taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
 import { referenceUsd, HIGHER } from "../plugin/src/prices.ts";
 import { session, stub, HIGHER_MODEL } from "./session.ts";
 
@@ -70,9 +71,11 @@ test("the receipt reprices reported tokens at the higher list price and labels t
   record.reference_usd = 0.001;
   record.actual_usd = 0;
   const receipt = buildReceipt([record]);
+  const ownModel = taskListPriceUsd([{ model: record.model, usage: record.usage }]).usd;
   assert.equal(receipt.label, "estimate");
   assert.equal(receipt.actual_usd, 0);
-  assert.equal(receipt.reference_usd, 0.001);
+  assert.equal(receipt.reference_usd, ownModel);
+  assert.notEqual(receipt.reference_usd, 0.001);
   assert.equal(
     receipt.pinned_baseline_reference_usd,
     referenceUsd({ input: 1000, output: 100, cacheRead: 800, cacheWrite: 0 }, HIGHER),

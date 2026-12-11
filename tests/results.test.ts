@@ -4,9 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { decide } from "../plugin/src/core/decide.ts";
-import { traceFromDecision, writeTraces } from "../plugin/src/pi/traces.ts";
+import { taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
+import { buildReceipt } from "../plugin/src/pi/receipt.ts";
+import { traceFromDecision, writeTraces, type TraceRecord } from "../plugin/src/pi/traces.ts";
 import { renderResults } from "../plugin/src/results.ts";
-import { session, stub, HIGHER_MODEL } from "./session.ts";
+import { session, stub, HIGHER_MODEL, LOWER_MODEL } from "./session.ts";
 
 function result(id: string, config: string, passed: boolean, reference: number, receipt: unknown) {
   return {
@@ -34,34 +36,72 @@ function fixture(dir: string, ids: string[], extra?: (dir: string) => void) {
       const receipt = config === "Best" ? { label: "estimate", actual_usd: 0, reference_usd: reference } : null;
       writeFileSync(join(folder, "result.json"), JSON.stringify(result(id, config, passed, reference, receipt)));
     }
-    const record = traceFromDecision(decide(session(), { engine: stub(HIGHER_MODEL) }), {
-      decisionId: `${id}-1`,
-      ts: "2026-12-11T00:00:00.000Z",
-      taskId: id,
-      turnIndex: 1,
-    });
+    const records = recordsFor(id);
+    mkdirSync(join(dir, "traces"), { recursive: true });
+    writeTraces(join(dir, "traces", `${id}.jsonl`), records);
+  }
+  extra?.(dir);
+}
+
+function blank(id: string, turn: number): TraceRecord {
+  return traceFromDecision(decide(session(), { engine: stub(HIGHER_MODEL) }), {
+    decisionId: `${id}-${turn}`,
+    ts: "2026-12-11T00:00:00.000Z",
+    taskId: id,
+    turnIndex: turn,
+  });
+}
+
+function recordsFor(id: string): TraceRecord[] {
+  if (id !== "costlier") {
+    const record = blank(id, 1);
     record.outcome = id === "worse" ? "failed" : "passed";
     record.usage = { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 };
     record.reference_usd = 0.1;
-    mkdirSync(join(dir, "traces"), { recursive: true });
-    writeTraces(join(dir, "traces", `${id}.jsonl`), [record]);
+    return [record];
   }
-  extra?.(dir);
+  const first = blank(id, 1);
+  first.model = LOWER_MODEL;
+  first.action = "stay";
+  first.outcome = "passed";
+  first.usage = { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 };
+  first.reference_usd = 0;
+  const second = blank(id, 2);
+  second.model = HIGHER_MODEL;
+  second.action = "switch";
+  second.outcome = "passed";
+  second.usage = { input: 1_000, output: 100, cacheRead: 0, cacheWrite: 0 };
+  second.reference_usd = 0;
+  return [first, second];
 }
 
 test("the table copies run files and names where Best did worse", () => {
   const dir = mkdtempSync(join(tmpdir(), "pigate-results-"));
   fixture(dir, ["ok", "worse", "costlier"]);
   const md = renderResults(dir);
+  const aPrice = taskListPriceUsd([
+    { model: HIGHER_MODEL, usage: { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 } },
+  ]).usd;
+  const bestSwitch = taskListPriceUsd([
+    { model: LOWER_MODEL, usage: { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 } },
+    { model: HIGHER_MODEL, usage: { input: 1_000, output: 100, cacheRead: 0, cacheWrite: 0 } },
+  ]).usd;
+  const lowerOnly = taskListPriceUsd([
+    { model: LOWER_MODEL, usage: { input: 1_100, output: 120, cacheRead: 0, cacheWrite: 0 } },
+  ]).usd;
+  assert.notEqual(bestSwitch, lowerOnly);
+  assert.ok(bestSwitch > aPrice);
   assert.match(md, /\| ok \| A \| true \| 100 \|/);
   assert.match(md, /\| worse \| Best \| false \|/);
   assert.match(md, /worse: Best failed and A passed/);
   assert.match(md, /computed, not paid/);
   assert.match(md, /\| list_price_usd \| actual_usd \|/);
-  assert.match(md, /\| ok \| A \| true \| 100 \| 20 \| 0 \| 0 \| 0.1 \| 0 \|/);
+  assert.ok(md.includes(`| ok | A | true | 100 | 20 | 0 | 0 | ${aPrice} | 0 |`));
   assert.match(md, /Price gap checked .* input 6x, output 3.75x/);
-  assert.match(md, /costlier: Best list-price cost 0.2 is higher than A 0.1/);
+  assert.ok(md.includes(`costlier: Best list-price cost ${bestSwitch} is higher than A ${aPrice}`));
+  assert.doesNotMatch(md, /list-price cost 0\.2/);
   assert.doesNotMatch(md, /ok: Best/);
+  assert.equal(buildReceipt(recordsFor("costlier")).reference_usd, bestSwitch);
 });
 
 test("a missing held-out id, an extra id, or a missing trace is refused", () => {
