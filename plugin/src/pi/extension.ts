@@ -10,6 +10,7 @@ import { actualUsd, referenceUsd } from "../prices.ts";
 import { buildReceipt, formatReceipt } from "./receipt.ts";
 import { pathsIn, turnClassIn, userTextFromEntries } from "./snapshot.ts";
 import { applySubtaskSpec, findSubtaskSpec } from "./subtask.ts";
+import { compactionMarks, rebindAfterKeyRotation, toolFailedFromEvent } from "./signals.ts";
 import { traceFromDecision, usageFromUnknown, writeTraces, type TraceRecord } from "./traces.ts";
 
 interface PiApi {
@@ -47,6 +48,8 @@ export default function pigate(pi: PiApi) {
   let note = "";
   let records: TraceRecord[] = [];
   let openId: string | null = null;
+  let seenCompactions = 0;
+  let rebindKey = false;
   const taskId = process.env.PIGATE_TASK_ID || "local";
   const tracePath = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.jsonl`);
 
@@ -81,16 +84,26 @@ export default function pigate(pi: PiApi) {
     errorState = { ...EMPTY_ERROR_STATE };
     records = [];
     openId = null;
+    seenCompactions = 0;
+    rebindKey = false;
   });
 
-  pi.on("session_compact", () => {
+  function markCompacted() {
     compacted = true;
     cache = "cold";
-  });
+  }
+
+  pi.on("session_before_compact", markCompacted);
+  pi.on("session_compact", markCompacted);
 
   pi.on("turn_start", async (_event, ctx) => {
     const event = _event as { turnIndex?: number };
     const entries = ctx.sessionManager?.getEntries?.() ?? [];
+    const marks = compactionMarks(entries);
+    if (marks > seenCompactions) {
+      markCompacted();
+      seenCompactions = marks;
+    }
     const taskText = userTextFromEntries(entries);
     const usage = ctx.getContextUsage?.();
     const prefixKnown = typeof usage?.tokens === "number";
@@ -135,6 +148,7 @@ export default function pigate(pi: PiApi) {
       if (target) decision = { ...decision, keySlot: applyCurrentKey(pool, target) };
       const found = ctx.modelRegistry?.find?.(decision.model.provider, decision.model.id);
       const ok = found ? await pi.setModel(found) : false;
+      if (ok) rebindKey = false;
       if (!ok) {
         decision = {
           ...decision,
@@ -145,6 +159,11 @@ export default function pigate(pi: PiApi) {
           reason: `setModel failed for ${decision.model.provider}/${decision.model.id}; staying`,
         };
       }
+    } else if (rebindKey) {
+      const found = ctx.modelRegistry?.find?.(current.provider, current.id);
+      const ok = found ? await pi.setModel(found) : false;
+      if (ok) rebindKey = false;
+      else decision = { ...decision, reason: `${decision.reason} (key rebind failed)` };
     }
     try {
       pi.setThinkingLevel(decision.effort);
@@ -192,6 +211,7 @@ export default function pigate(pi: PiApi) {
     if (result.action.type === "next-key") {
       const slot = rotate(pool, provider);
       applyCurrentKey(pool, provider);
+      if (rebindAfterKeyRotation(result.action.type)) rebindKey = true;
       note = `rotated to ${slot} after ${status}`;
       console.log(`key switch slot=${slot} status=${status}`);
     }
@@ -203,8 +223,7 @@ export default function pigate(pi: PiApi) {
   });
 
   pi.on("tool_execution_end", (event) => {
-    const result = event as { isError?: boolean };
-    if (result.isError) toolFailed = true;
+    if (toolFailedFromEvent(event)) toolFailed = true;
   });
 
   pi.on("message_end", (event) => {

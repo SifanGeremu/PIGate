@@ -9,7 +9,7 @@ Confidence is how sure this claim is. None of these reach past the files named. 
 | A floor is applied after the engine, and task text cannot lower it. A broken floor key selects the higher model. | 0.9 | `tests/decide.test.ts`, `plugin/src/core/policy.ts` |
 | The two engines share one interface and are swapped without editing the policy. | 0.9 | `tests/decide.test.ts`, `plugin/src/core/engines/interface.ts` |
 | At 33k tokens and 512 output, a warm Gemini stay ($0.006315) is cheaper than a cold Nemotron switch ($0.009274). Compaction prices that stay at $0.05334. | 0.9 | `tests/cost.test.ts`, `tests/decide.test.ts`. This is the formula, not a provider bill. |
-| A single tool failure does not step down in Best when the cold drop would be cheaper. | 0.8 | `tests/decide.test.ts`. The latch depends on Pi setting `isError`, which is not shown in a live trace here. |
+| A single tool failure does not step down in Best when the cold drop would be cheaper. The adapter also treats a non-zero exit code as a failure when `isError` is missing. | 0.8 | `tests/decide.test.ts`, `tests/signals.test.ts`. This is not shown in a live trace here. |
 | `RESULTS.md` is produced only by `scripts/gen-results.ts`. Its main cost column is list-price cost, labelled computed, not paid, with actual spend beside it. The script refuses a price gap under 3×, a missing id, an extra id, or a Best trace without an outcome. | 0.9 | `tests/results.test.ts`, `tests/prices.test.ts`, `plugin/src/results.ts` |
 | `setModel` during `turn_start` changes the model for that turn's request on Pi 1.9.1 for this pair. | 0.3 | Not retested here. The 9 Dec 2026 probe saw it on Pi 1.8.0 for two Gemini models over RPC. |
 
