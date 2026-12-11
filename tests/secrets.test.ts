@@ -36,6 +36,14 @@ test("a template is allowed and a raw key, a provider key, or a fragment is not"
   assert.throws(() => assertNoKeyMaterial(fragment), /key-like text/);
 });
 
+test("smoke traces stay out of traces/", () => {
+  const text = readFileSync("scripts/smoke-one.sh", "utf8");
+  assert.match(text, /smoke-traces/);
+  assert.match(text, /PIGATE_TRACE_DIR=\/smoke-traces/);
+  assert.doesNotMatch(text, /\/traces"/);
+  assert.match(text, /HELDOUT.md/);
+});
+
 test("the held-out runner passes key templates, not the shell values", () => {
   const text = readFileSync("scripts/run-heldout.sh", "utf8");
   assert.match(text, /--ae 'GEMINI_API_KEY=\$\{GEMINI_API_KEY\}'/);

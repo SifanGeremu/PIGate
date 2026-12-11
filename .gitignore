@@ -7,6 +7,8 @@ auth.json
 dist/
 *.log
 .pi/agent/auth.json
+smoke-runs/
+smoke-traces/
 
 # Local only. Not part of the submission.
 Assigment.md

@@ -20,9 +20,9 @@ services:
         required: false
     environment:
       PIGATE_MODE: ${PIGATE_MODE:-Best}
-      PIGATE_TRACE_DIR: /traces
+      PIGATE_TRACE_DIR: /smoke-traces
     volumes:
       - ..:/work
-      - ../traces:/traces
+      - ../smoke-traces:/smoke-traces
     working_dir: /work
     command: ["bash", "scripts/smoke-inside.sh"]
