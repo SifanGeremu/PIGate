@@ -20,6 +20,7 @@ fi
 
 mkdir -p smoke-runs smoke-traces
 harbor run \
+  -y \
   -d swe-rebench/swe-rebench-leaderboard \
   -a pi@1.9.1 \
   -m openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
