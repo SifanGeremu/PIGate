@@ -23,3 +23,15 @@ Prices are the 11 Dec 2026 lists in `plugin/src/prices.ts` (higher $1.50/$7.50, 
 A switch loses the prompt cache, thinking blocks, and provider session affinity. Those three strings are on every switch trace. The receipt reprices the reported tokens at Gemini's list price and is labelled an estimate, not a second run.
 
 `/route` prints the last decisions. `/route-off` stays. `agent_end` writes `traces/<task>.receipt.json`.
+
+## Smoke on 11 Dec 2026
+
+Tuning task `ASPP__pelita-863`. Harbor's name for it is `swe-rebench/ASPP__pelita-863`. It is not one of the five ids in `HELDOUT.md`. Harbor 0.28.0, agent `pi`, Pi 1.9.1. The job exited 0. `verifier/reward.txt` is `1`.
+
+The plugin loaded. `smoke-traces/ASPP__pelita-863.jsonl` has five records. The first is turn 0, action `stay`, model `nvidia/nemotron-3-ultra-550b-a55b:free`, rule `no-switch-same`, engine `rules`.
+
+A model change was applied on the next call. Turn 4 is action `switch` to `gemini-4-hydrogen`, effort `high`, rule `step-up-engine`. `agent/pi.txt` then has `thinking_level_changed` level `high`, and the next assistant message is `provider` `google`, `model` `gemini-4-hydrogen`. That message's `stopReason` is `error`. Google returned 400: a function call is missing a `thought_signature`. Usage on that message, and on the switch record, is input 0, output 0, cache read 0, cache write 0. `agent_end` has `willRetry` false.
+
+Compaction did not run. `pi.txt` has no compaction event. Every trace record has `compacted` false. This run did not write a cache-reset record.
+
+The prices in this file are the numbers in `plugin/src/prices.ts`. They were not checked against the live pages during this smoke.
