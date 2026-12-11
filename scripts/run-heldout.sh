@@ -35,7 +35,8 @@ while IFS= read -r ID || [ -n "$ID" ]; do
   [ -z "$ID" ] && continue
   harbor run \
     -d swe-rebench/swe-rebench-leaderboard \
-    -a pi@1.9.1 \
+    -a pi \
+    --ak version=1.9.1 \
     -m "$MODEL" \
     -i "$ID" \
     -o "runs/$CONFIG/$ID/harbor" \

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One Harbor task that is not in HELDOUT.md.
 # Output goes to smoke-runs/. Traces go to smoke-traces/, never traces/.
-# Harbor 0.28.0, agent adapter pi (harbor.agents.installed.pi), Pi 1.9.1.
+# Harbor 0.28.0, agent adapter pi (harbor.agents.installed.pi).
+# Pi 1.9.1 is passed with --ak version=1.9.1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,7 +23,8 @@ mkdir -p smoke-runs smoke-traces
 harbor run \
   -y \
   -d swe-rebench/swe-rebench-leaderboard \
-  -a pi@1.9.1 \
+  -a pi \
+  --ak version=1.9.1 \
   -m openrouter/nvidia/nemotron-3-ultra-550b-a55b:free \
   -i "$ID" \
   -o "smoke-runs/$ID/harbor" \

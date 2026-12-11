@@ -40,6 +40,8 @@ test("smoke traces stay out of traces/", () => {
   const text = readFileSync("scripts/smoke-one.sh", "utf8");
   assert.match(text, /smoke-traces/);
   assert.match(text, /PIGATE_TRACE_DIR=\/smoke-traces/);
+  assert.match(text, /-a pi \\/);
+  assert.match(text, /--ak version=1\.9\.1/);
   assert.doesNotMatch(text, /\/traces"/);
   assert.match(text, /HELDOUT.md/);
 });

@@ -36,7 +36,7 @@ bash scripts/run-heldout.sh Best
 Harbor is called once per id:
 
 ```bash
-harbor run -d swe-rebench/swe-rebench-leaderboard -a pi@1.9.1 -m <model> -i <task-id>
+harbor run -d swe-rebench/swe-rebench-leaderboard -a pi --ak version=1.9.1 -m <model> -i <task-id>
 ```
 
 A uses `google/gemini-4-hydrogen`. B and Best start on `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`. Best may call `setModel` to Gemini. The plugin is mounted at `/root/.pi/agent/extensions/pigate`. Traces are mounted at `./traces`. Keys come from the environment (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`), not from the repo.
