@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { HIGHER_MODEL, LOWER_MODEL } from "./core/engines/models.ts";
-import { taskListPriceUsd, type PricedCall } from "./core/listPrice.ts";
+import { referenceForConfig, type PricedCall } from "./core/listPrice.ts";
 import { PRICE_CHECKED_AT, priceGap } from "./prices.ts";
 import { readTraces, TRACE_FIELDS, type TraceRecord } from "./pi/traces.ts";
 import { assertNoKeyMaterial } from "./secrets.ts";
@@ -149,29 +148,21 @@ function readRun(runsDir: string, config: ConfigName, id: string): RunResult {
 }
 
 function listPriceFor(row: RunResult, trace: TraceRecord[]): number {
-  if (row.config === "Best") {
-    const calls: PricedCall[] = [];
-    for (const record of trace) {
-      if (!record.usage) continue;
-      calls.push({ model: record.model, usage: record.usage });
-    }
-    if (calls.length === 0) throw new Error(`${row.task_id} Best trace has no per-call usage`);
-    const priced = taskListPriceUsd(calls);
-    if (priced.missing > 0) throw new Error(`${row.task_id} Best trace has a call with no list price`);
-    return priced.usd;
+  const calls: PricedCall[] = [];
+  for (const record of trace) {
+    if (!record.usage) continue;
+    calls.push({ model: record.model, usage: record.usage });
   }
-  const model = row.config === "A" ? HIGHER_MODEL : LOWER_MODEL;
-  return taskListPriceUsd([
-    {
-      model,
-      usage: {
-        input: row.input_tokens,
-        output: row.output_tokens,
-        cacheRead: row.cache_read_tokens,
-        cacheWrite: row.cache_write_tokens,
-      },
-    },
-  ]).usd;
+  const priced = referenceForConfig(row.config, {
+    input: row.input_tokens,
+    output: row.output_tokens,
+    cacheRead: row.cache_read_tokens,
+    cacheWrite: row.cache_write_tokens,
+  }, calls);
+  if (row.config === "Best" && row.reference_usd !== priced) {
+    throw new Error(`${row.task_id} reference_usd ${row.reference_usd} is not the per-call list price ${priced}`);
+  }
+  return priced;
 }
 
 function assertBestTrace(path: string, id: string): TraceRecord[] {

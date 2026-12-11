@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { decide } from "../plugin/src/core/decide.ts";
-import { taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
+import { referenceForConfig, taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
 import { buildReceipt } from "../plugin/src/pi/receipt.ts";
 import { traceFromDecision, writeTraces, type TraceRecord } from "../plugin/src/pi/traces.ts";
 import { renderResults } from "../plugin/src/results.ts";
@@ -28,15 +28,19 @@ function result(id: string, config: string, passed: boolean, reference: number, 
 function fixture(dir: string, ids: string[], extra?: (dir: string) => void) {
   writeFileSync(join(dir, "HELDOUT.md"), `${ids.join("\n")}\n`);
   for (const id of ids) {
+    const records = recordsFor(id);
+    const calls = records.filter((record) => record.usage).map((record) => ({ model: record.model, usage: record.usage! }));
+    const bestUsd = referenceForConfig("Best", { input: 0, output: 0 }, calls);
     for (const config of ["A", "B", "Best"] as const) {
       const folder = join(dir, "runs", config, id);
       mkdirSync(folder, { recursive: true });
       const passed = !(config === "Best" && id === "worse");
-      const reference = config === "Best" && id === "costlier" ? 0.2 : 0.1;
+      const reference = config === "Best"
+        ? bestUsd
+        : referenceForConfig(config, { input: 100, output: 20, cacheRead: 0, cacheWrite: 0 });
       const receipt = config === "Best" ? { label: "estimate", actual_usd: 0, reference_usd: reference } : null;
       writeFileSync(join(folder, "result.json"), JSON.stringify(result(id, config, passed, reference, receipt)));
     }
-    const records = recordsFor(id);
     mkdirSync(join(dir, "traces"), { recursive: true });
     writeTraces(join(dir, "traces", `${id}.jsonl`), records);
   }
@@ -102,6 +106,7 @@ test("the table copies run files and names where Best did worse", () => {
   assert.doesNotMatch(md, /list-price cost 0\.2/);
   assert.doesNotMatch(md, /ok: Best/);
   assert.equal(buildReceipt(recordsFor("costlier")).reference_usd, bestSwitch);
+  assert.throws(() => referenceForConfig("Best", { input: 1100, output: 120 }, []), /no per-call usage/);
 });
 
 test("a missing held-out id, an extra id, or a missing trace is refused", () => {

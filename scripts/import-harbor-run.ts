@@ -4,8 +4,8 @@
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { HIGHER_MODEL, LOWER_MODEL } from "../plugin/src/core/engines/models.ts";
-import { taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
+import { referenceForConfig, type PricedCall } from "../plugin/src/core/listPrice.ts";
+import { readTraces } from "../plugin/src/pi/traces.ts";
 import { actualUsd } from "../plugin/src/prices.ts";
 
 const config = process.argv[2];
@@ -54,7 +54,30 @@ if (passed === null || !sawTokens) {
   process.exit(1);
 }
 
-const model = config === "A" ? HIGHER_MODEL : LOWER_MODEL;
+const calls = config === "Best" ? bestCalls(taskId) : [];
+let reference: number;
+try {
+  reference = referenceForConfig(config as "A" | "B" | "Best", { input, output, cacheRead, cacheWrite }, calls);
+} catch (error) {
+  console.error((error as Error).message);
+  process.exit(1);
+}
+let receipt: unknown = null;
+if (config === "Best") {
+  const receiptPath = join("traces", `${taskId}.receipt.json`);
+  try {
+    receipt = JSON.parse(readFileSync(receiptPath, "utf8")) as { reference_usd?: unknown };
+  } catch {
+    console.error(`Best needs ${receiptPath} copied onto this JSON before gen-results. Left receipt null so the generator will refuse it.`);
+  }
+  if (receipt && typeof receipt === "object" && typeof (receipt as { reference_usd?: unknown }).reference_usd === "number") {
+    const receiptUsd = (receipt as { reference_usd: number }).reference_usd;
+    if (receiptUsd !== reference) {
+      console.error(`refusing to write: receipt ${receiptUsd} is not the per-call list price ${reference}`);
+      process.exit(1);
+    }
+  }
+}
 const body: Record<string, unknown> = {
   task_id: taskId,
   config,
@@ -64,18 +87,34 @@ const body: Record<string, unknown> = {
   cache_read_tokens: cacheRead,
   cache_write_tokens: cacheWrite,
   actual_usd: actualUsd(),
-  reference_usd: taskListPriceUsd([
-    { model, usage: { input, output, cacheRead, cacheWrite } },
-  ]).usd,
-  receipt: null,
+  reference_usd: reference,
+  receipt,
 };
-if (config === "Best") {
-  console.error("Best needs the receipt file copied onto this JSON before gen-results. Left receipt null so the generator will refuse it.");
-}
 const dest = join("runs", config, taskId);
 mkdirSync(dest, { recursive: true });
 writeFileSync(join(dest, "result.json"), `${JSON.stringify(body, null, 2)}\n`);
 console.log(`wrote ${join(dest, "result.json")}`);
+
+function bestCalls(taskId: string): PricedCall[] {
+  const path = join("traces", `${taskId}.jsonl`);
+  let records;
+  try {
+    records = readTraces(path);
+  } catch (error) {
+    console.error(`refusing to write a Best total without ${path}: ${(error as Error).message}`);
+    process.exit(1);
+  }
+  if (records.length === 0) {
+    console.error(`refusing to write a Best total without ${path}`);
+    process.exit(1);
+  }
+  const calls: PricedCall[] = [];
+  for (const record of records) {
+    if (!record.usage) continue;
+    calls.push({ model: record.model, usage: record.usage });
+  }
+  return calls;
+}
 
 function num(...values: unknown[]): number | null {
   for (const value of values) {
