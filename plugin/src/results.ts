@@ -4,6 +4,7 @@ import { HIGHER_MODEL, LOWER_MODEL } from "./core/engines/models.ts";
 import { taskListPriceUsd, type PricedCall } from "./core/listPrice.ts";
 import { PRICE_CHECKED_AT, priceGap } from "./prices.ts";
 import { readTraces, TRACE_FIELDS, type TraceRecord } from "./pi/traces.ts";
+import { assertNoKeyMaterial } from "./secrets.ts";
 
 export const CONFIGS = ["A", "B", "Best"] as const;
 export type ConfigName = (typeof CONFIGS)[number];
@@ -41,6 +42,7 @@ export function heldoutIds(text: string): string[] {
 }
 
 export function renderResults(dir: string): string {
+  assertNoKeyMaterial(dir);
   const gap = priceGap();
   if (gap.input < 3 || gap.output < 3) {
     throw new Error(`price gap is under 3x (input ${gap.input}, output ${gap.output})`);

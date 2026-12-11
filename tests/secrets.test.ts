@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { assertNoKeyMaterial } from "../plugin/src/secrets.ts";
+
+function tree(): string {
+  return mkdtempSync(join(tmpdir(), "pigate-secrets-"));
+}
+
+test("a template is allowed and a raw key, a provider key, or a fragment is not", () => {
+  const clean = tree();
+  mkdirSync(join(clean, "runs", "A"), { recursive: true });
+  writeFileSync(join(clean, "runs", "A", "config.json"), '{"env":{"GEMINI_API_KEY":"${GEMINI_API_KEY}"}}\n');
+  assert.doesNotThrow(() => assertNoKeyMaterial(clean));
+
+  const raw = tree();
+  mkdirSync(join(raw, "traces"), { recursive: true });
+  const secret = "sk-or-v1-abcdefghijklmnopqrstuvwxyz";
+  writeFileSync(join(raw, "traces", "leak.jsonl"), `{"note":"${secret}"}\n`);
+  assert.throws(() => assertNoKeyMaterial(raw), (error: Error) => {
+    assert.match(error.message, /key-like text/);
+    assert.equal(error.message.includes(secret), false);
+    return true;
+  });
+
+  const assigned = tree();
+  mkdirSync(join(assigned, "smoke-runs"), { recursive: true });
+  writeFileSync(join(assigned, "smoke-runs", "job.json"), 'GEMINI_API_KEY=AIzaSyTHISISNOTAREALKEYVALUE12345\n');
+  assert.throws(() => assertNoKeyMaterial(assigned), /key-like text/);
+
+  const fragment = tree();
+  mkdirSync(join(fragment, "runs"), { recursive: true });
+  writeFileSync(join(fragment, "runs", "config.json"), '"OPENROUTER_API_KEY": "sk-o****xyz"\n');
+  assert.throws(() => assertNoKeyMaterial(fragment), /key-like text/);
+});
+
+test("the held-out runner passes key templates, not the shell values", () => {
+  const text = readFileSync("scripts/run-heldout.sh", "utf8");
+  assert.match(text, /--ae 'GEMINI_API_KEY=\$\{GEMINI_API_KEY\}'/);
+  assert.match(text, /--ae 'OPENROUTER_API_KEY=\$\{OPENROUTER_API_KEY\}'/);
+  assert.doesNotMatch(text, /--ae "GEMINI_API_KEY=/);
+  assert.doesNotMatch(text, /--ae "OPENROUTER_API_KEY=/);
+});
