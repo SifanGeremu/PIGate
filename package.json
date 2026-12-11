@@ -1,0 +1,9 @@
+{
+  "name": "pigate-repo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "results": "node --experimental-strip-types scripts/gen-results.ts"
+  }
+}

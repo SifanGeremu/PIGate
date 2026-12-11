@@ -1,0 +1,269 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { decide } from "../core/decide.ts";
+import { priceFor } from "../core/cost.ts";
+import type { ModelRef, RouteMode, Session } from "../core/types.ts";
+import { HIGHER_MODEL, LOWER_MODEL } from "../core/engines/models.ts";
+import { EMPTY_ERROR_STATE, nextErrorAction, type ErrorState } from "../keys/errors.ts";
+import { applyCurrentKey, loadPool, providerForModel, rotate } from "../keys/pool.ts";
+import { actualUsd, referenceUsd } from "../prices.ts";
+import { buildReceipt, formatReceipt } from "./receipt.ts";
+import { pathsIn, turnClassIn, userTextFromEntries } from "./snapshot.ts";
+import { applySubtaskSpec, findSubtaskSpec } from "./subtask.ts";
+import { traceFromDecision, usageFromUnknown, writeTraces, type TraceRecord } from "./traces.ts";
+
+interface PiApi {
+  on(event: string, handler: (event: unknown, ctx: Ctx) => unknown): void;
+  registerCommand(name: string, options: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> | void }): void;
+  setModel(model: unknown): Promise<boolean>;
+  setThinkingLevel(level: string): void;
+}
+
+interface Ctx {
+  model?: { provider?: string; id?: string } | null;
+  modelRegistry?: { find?: (provider: string, id: string) => unknown };
+  ui?: { notify?: (message: string, level?: string) => void };
+  sessionManager?: { getEntries?: () => unknown[] };
+  getContextUsage?: () => { tokens?: number } | null;
+}
+
+/**
+ * Thin Pi adapter. Routing runs at turn_start via setModel, which is before
+ * Pi binds the provider client. before_provider_request does not change the
+ * model. The only payload edit is a SUBTASK: spec.
+ */
+export default function pigate(pi: PiApi) {
+  const pool = loadPool();
+  let routingEnabled = process.env.PIGATE_OFF !== "1";
+  let cache: "warm" | "cold" = "cold";
+  let compacted = false;
+  let toolFailed = false;
+  let sinceStepUp = 3;
+  let lastStatus: number | null = null;
+  let lastLatencyMs: number | null = null;
+  let callStarted = 0;
+  let referenceSpendUsd = 0;
+  let errorState: ErrorState = { ...EMPTY_ERROR_STATE };
+  let note = "";
+  let records: TraceRecord[] = [];
+  let openId: string | null = null;
+  const taskId = process.env.PIGATE_TASK_ID || "local";
+  const tracePath = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.jsonl`);
+
+  function mode(): RouteMode {
+    const raw = process.env.PIGATE_MODE ?? "Best";
+    if (raw === "A" || raw === "B" || raw === "Best") return raw;
+    return "Best";
+  }
+
+  function currentModel(ctx: Ctx): ModelRef {
+    const provider = ctx.model?.provider;
+    const id = ctx.model?.id;
+    if (provider === HIGHER_MODEL.provider && id === HIGHER_MODEL.id) return HIGHER_MODEL;
+    if (provider === LOWER_MODEL.provider && id === LOWER_MODEL.id) return LOWER_MODEL;
+    if (provider && id) return { provider, id, tier: provider === "google" ? "higher" : "lower" };
+    return mode() === "A" ? HIGHER_MODEL : LOWER_MODEL;
+  }
+
+  function say(ctx: Ctx, message: string) {
+    ctx.ui?.notify?.(message, "info");
+    console.log(message);
+  }
+
+  pi.on("session_start", () => {
+    cache = "cold";
+    compacted = false;
+    toolFailed = false;
+    sinceStepUp = 3;
+    lastStatus = null;
+    lastLatencyMs = null;
+    referenceSpendUsd = 0;
+    errorState = { ...EMPTY_ERROR_STATE };
+    records = [];
+    openId = null;
+  });
+
+  pi.on("session_compact", () => {
+    compacted = true;
+    cache = "cold";
+  });
+
+  pi.on("turn_start", async (_event, ctx) => {
+    const event = _event as { turnIndex?: number };
+    const entries = ctx.sessionManager?.getEntries?.() ?? [];
+    const taskText = userTextFromEntries(entries);
+    const usage = ctx.getContextUsage?.();
+    const prefixKnown = typeof usage?.tokens === "number";
+    const current = currentModel(ctx);
+    const provider = providerForModel(current.provider);
+    const keySlot = provider ? applyCurrentKey(pool, provider) : `${current.provider}#none`;
+    const session: Session = {
+      turnIndex: event.turnIndex ?? records.length,
+      mode: mode(),
+      routingEnabled,
+      current,
+      cache,
+      compacted,
+      prefixKnown,
+      prefixTokens: prefixKnown ? usage!.tokens! : 0,
+      deltaTokens: 0,
+      paths: pathsIn(taskText),
+      taskText,
+      turnClass: turnClassIn(taskText),
+      lastStatus,
+      lastLatencyMs,
+      consecutiveFailures: lastStatus ? 1 : 0,
+      toolFailed,
+      sinceStepUp,
+      referenceSpendUsd,
+      keySlot,
+    };
+    let decision;
+    try {
+      decision = decide(session);
+    } catch (error) {
+      decision = decide({ ...session, routingEnabled: false });
+      decision = { ...decision, ruleId: "stay-on-error", reason: `decide threw: ${(error as Error).message}`, action: "stay", model: current };
+    }
+    if (note) decision = { ...decision, reason: `${decision.reason} (${note})` };
+    note = "";
+    const spec = findSubtaskSpec(taskText);
+    if (spec) decision = { ...decision, subtaskSpec: spec };
+
+    if (decision.action === "switch") {
+      const target = providerForModel(decision.model.provider);
+      if (target) decision = { ...decision, keySlot: applyCurrentKey(pool, target) };
+      const found = ctx.modelRegistry?.find?.(decision.model.provider, decision.model.id);
+      const ok = found ? await pi.setModel(found) : false;
+      if (!ok) {
+        decision = {
+          ...decision,
+          action: "stay",
+          model: current,
+          ruleId: "stay-on-error",
+          switchLosses: [],
+          reason: `setModel failed for ${decision.model.provider}/${decision.model.id}; staying`,
+        };
+      }
+    }
+    try {
+      pi.setThinkingLevel(decision.effort);
+    } catch {
+      // Effort is advice. A model that rejects the level is not a routing failure.
+    }
+    if (decision.action === "switch" && decision.model.tier === "higher") sinceStepUp = 0;
+    else sinceStepUp += 1;
+
+    const record = traceFromDecision(decision, {
+      decisionId: `${taskId}-${records.length + 1}`,
+      ts: new Date().toISOString(),
+      taskId,
+      turnIndex: session.turnIndex,
+    });
+    records.push(record);
+    openId = record.decision_id;
+    writeTraces(tracePath, records);
+    callStarted = Date.now();
+  });
+
+  pi.on("before_provider_request", (event) => {
+    const payload = (event as { payload?: unknown }).payload;
+    const open = records.find((record) => record.decision_id === openId);
+    if (!open?.subtask_spec) return undefined;
+    const applied = applySubtaskSpec(payload, open.subtask_spec);
+    return applied.changed ? applied.payload : undefined;
+  });
+
+  pi.on("after_provider_response", (event, ctx) => {
+    const status = (event as { status?: number }).status;
+    if (typeof status !== "number") return;
+    const provider = providerForModel(currentModel(ctx).provider);
+    if (status >= 200 && status < 300) {
+      lastStatus = null;
+      errorState = { ...EMPTY_ERROR_STATE };
+      return;
+    }
+    if (!provider) {
+      lastStatus = status;
+      return;
+    }
+    const result = nextErrorAction(status, errorState, pool.keys[provider].length || 1);
+    errorState = result.state;
+    if (result.action.type === "next-key") {
+      const slot = rotate(pool, provider);
+      applyCurrentKey(pool, provider);
+      note = `rotated to ${slot} after ${status}`;
+      console.log(`key switch slot=${slot} status=${status}`);
+    }
+    if (result.action.type === "switch-provider") {
+      lastStatus = status;
+      note = result.action.reason;
+      console.log(`provider switch status=${status} reason=${result.action.reason}`);
+    }
+  });
+
+  pi.on("tool_execution_end", (event) => {
+    const result = event as { isError?: boolean };
+    if (result.isError) toolFailed = true;
+  });
+
+  pi.on("message_end", (event) => {
+    const message = (event as { message?: { role?: string; usage?: unknown } }).message;
+    if (message?.role !== "assistant" || !openId) return;
+    const usage = usageFromUnknown(message.usage);
+    const record = records.find((item) => item.decision_id === openId);
+    if (!record) return;
+    if (callStarted) lastLatencyMs = Date.now() - callStarted;
+    if (usage) {
+      record.usage = usage;
+      record.actual_usd = actualUsd();
+      try {
+        record.reference_usd = referenceUsd(usage, priceFor(record.model));
+        referenceSpendUsd += record.reference_usd;
+      } catch {
+        record.reference_usd = null;
+      }
+      cache = "warm";
+      compacted = false;
+    }
+    writeTraces(tracePath, records);
+  });
+
+  pi.on("agent_end", (_event, ctx) => {
+    const receipt = buildReceipt(records);
+    const path = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.receipt.json`);
+    writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`);
+    say(ctx, formatReceipt(receipt));
+  });
+
+  pi.registerCommand("route", {
+    description: "Show the latest routing decisions",
+    handler: (_args, ctx) => {
+      const recent = records.slice(-5);
+      if (recent.length === 0) {
+        say(ctx, "No routing decisions yet.");
+        return;
+      }
+      for (const record of recent) {
+        const stay = record.stay_estimate.usd;
+        const next = record.switch_estimate.usd;
+        say(
+          ctx,
+          `turn ${record.turn_index} ${record.action} ${record.model.tier} rule ${record.rule_id} stay ${money(stay)} switch ${money(next)} — ${record.reason}`,
+        );
+      }
+    },
+  });
+
+  pi.registerCommand("route-off", {
+    description: "Stop routing and stay on the current model",
+    handler: (_args, ctx) => {
+      routingEnabled = false;
+      say(ctx, "Routing is off. The current model stays until you start a new session.");
+    },
+  });
+}
+
+function money(value: number | null): string {
+  return value === null ? "n/a" : `$${value.toFixed(6)}`;
+}

@@ -1,0 +1,10 @@
+{
+  "name": "pigate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pi extension that routes model and effort. Engines advise. Policy decides.",
+  "pi": {
+    "extensions": ["./src/pi/extension.ts"]
+  }
+}

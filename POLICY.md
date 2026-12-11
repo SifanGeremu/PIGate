@@ -1,0 +1,94 @@
+# Routing policy
+
+Version **1**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
+
+## Models
+
+Two models, two providers.
+
+| Tier | Who answers | Provider | Model id |
+| --- | --- | --- | --- |
+| Higher | Config A, and Best when a rule below says so | Google AI Studio, direct | `gemini-4-hydrogen` |
+| Lower | Config B, and Best at the start of a task | OpenRouter free route | `nvidia/nemotron-3-ultra-550b-a55b:free` |
+
+Reference prices were checked on **2026-12-11**. Higher is $1.50 in and $7.50 out per million tokens. Lower's paid list is $0.25 in and $2.00 out. That is 6× on input and 3.75× on output. The free route's invoice is $0. The router prices decisions with the paid list, and records actual spend as $0.
+
+Cache read is $0.075 (higher) and $0.10 (lower) per million. Neither provider publishes an extra cache-write fee, so the write premium in the formula is $0. A cold prefix is billed at the input price.
+
+## What each configuration does
+
+- **A** pins the higher model. Floors are not consulted. `rule_id: pinned-higher`
+- **B** pins the lower model, including on a sensitive path. This is the ablation, not the router. `rule_id: pinned-lower`
+- **Best** starts on the lower model and uses the rules below.
+- **Off.** `/route-off` stays on whatever model is current. `rule_id: routing-off`
+
+## Limits
+
+- Cost ceiling: **$5** of reference spend per task. `cost_ceiling_usd`
+- Latency target: **20 seconds** for the previous model call, measured by the plugin's own clock. `latency_target_ms`
+- A switch estimate assumes **512** output tokens. The trace then stores the real usage. `expected_output_tokens`
+
+## Floors
+
+Applied after the engine answers. The task text is not read here, so a sentence cannot lower a floor or invent one.
+
+| When | Minimum tier |
+| --- | --- |
+| A path is `auth/` or `payments/`, including `src/auth/...` | Higher |
+| The user message starts with `TURN: review` or `TURN: plan` | Higher |
+
+The words "review" or "auth" inside a normal sentence do not count.
+
+If any of those four floor keys is missing, or is set below higher, Best uses the higher model anyway. `rule_id: floor-fail-closed`
+
+If the floor matches and the engine was already on that model but asked for low effort, effort becomes high. `rule_id: floor-effort`
+
+If the floor raises the tier, that wins over the budget and the ceiling. `rule_id: step-up-floor`
+
+## Step up
+
+Best moves from lower to higher only for one of these, in this order:
+
+1. The floor raised the tier. `rule_id: step-up-floor`
+2. The error handler has given up on the lower provider (a 413, or a 429/503 after backoff and the keys are used up). `rule_id: step-up-failure`
+3. The previous call was slower than 20 seconds, the prefix size is known, and the task is still under the $5 ceiling. The $0.50 budget does not block this. `rule_id: step-up-latency`
+4. The engine asked for higher, the prefix size is known, the task stays under $5, and either the switch costs at most **1.25×** staying or the engine's confidence is at least **0.75** and the switch costs at most **$0.50**. `rule_id: step-up-engine`
+
+Otherwise Best stays. A switch that fails the budget and the ratio is `rule_id: no-switch-cost`. A switch that would pass $5, and is not a floor or a provider failure, is `rule_id: no-switch-ceiling`. An economic switch with no prefix size is also `rule_id: no-switch-cost`.
+
+## Step down
+
+Best leaves the higher model only when all of these are true:
+
+- Nothing has failed. A failed tool or test latches for the rest of the session. `rule_id: no-switch-failure`
+- At least **3** turns have passed since the last step up. `rule_id: no-switch-cooldown`
+- The prefix size is known.
+- A cold call on the lower model is strictly cheaper than staying. `rule_id: step-down`
+
+If the cold call is not cheaper, Best stays. `rule_id: no-switch-cost`
+
+A provider failure that cannot leave the floor stays. `rule_id: no-switch-floor-holds`
+
+## Same model
+
+If the engine and the floor already agree with the current model, Best stays. The trace still prices the other model, cold, so you can see what a switch would have cost. `rule_id: no-switch-same`
+
+## When the code breaks
+
+If the engine, the price table, or the policy file throws, Best stays on the current model and logs the error. `rule_id: stay-on-error`
+
+## Errors from the provider
+
+These do not change the model inside the failed request. The next turn does.
+
+| Status | What happens |
+| --- | --- |
+| 413 | Do not retry that payload. Next turn leaves the provider. |
+| 429 | Wait 250ms, then 500ms, then the next key. After the last key, next turn leaves the provider. |
+| 503 | Two retries (200ms, then 400ms), then the next key, then the other provider. |
+
+Gemini limits are per Google project, so extra keys in one project share one quota. Extra OpenRouter keys may not raise the free-tier cap.
+
+## What a switch loses
+
+The prompt cache, the previous model's thinking blocks, and that provider's session affinity. A switch is always priced as a cold cache. Compaction is also a cold cache, even if the plugin had marked the session warm.

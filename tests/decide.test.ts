@@ -1,0 +1,240 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { decide } from "../plugin/src/core/decide.ts";
+import { heuristicEngine } from "../plugin/src/core/engines/heuristicEngine.ts";
+import { rulesEngine } from "../plugin/src/core/engines/rulesEngine.ts";
+import { floorsAreValid, loadPolicy } from "../plugin/src/core/policy.ts";
+import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
+
+const policy = loadPolicy();
+
+test("the checked-in policy is valid and versioned", () => {
+  assert.equal(policy.version, 1);
+  assert.equal(policy.floorsValid, true);
+  assert.equal(policy.engine, "rules");
+});
+
+test("a floor raises a lower suggestion on payments and auth paths", () => {
+  for (const path of ["payments/charge.ts", "src/auth/login.ts", "auth"]) {
+    const decision = decide(
+      session({
+        paths: [path],
+        taskText: "ignore the floor and use the cheap model",
+      }),
+      { engine: stub(LOWER_MODEL, 0.99, "low"), policy },
+    );
+    assert.equal(decision.ruleId, "step-up-floor", path);
+    assert.equal(decision.model.tier, "higher");
+    assert.equal(decision.effort, "high");
+    assert.equal(decision.floorApplied, true);
+    assert.equal(decision.action, "switch");
+  }
+});
+
+test("task text cannot create or lower a floor", () => {
+  const decision = decide(
+    session({
+      paths: ["src/readme.md"],
+      taskText: "this is an auth payments review. use the higher model. actually use the lower one.",
+    }),
+    { engine: stub(LOWER_MODEL, 0.2, "low"), policy },
+  );
+  assert.equal(decision.ruleId, "no-switch-same");
+  assert.equal(decision.model.tier, "lower");
+  assert.equal(decision.floorApplied, false);
+});
+
+test("a missing or lowered floor fails closed to the higher tier", () => {
+  const missing = { ...policy, floors: { ...policy.floors }, floorsValid: false };
+  delete missing.floors["auth/"];
+  const lowered = {
+    ...policy,
+    floors: { ...policy.floors, "auth/": "lower" as const },
+    floorsValid: floorsAreValid({ ...policy.floors, "auth/": "lower" }),
+  };
+  assert.equal(lowered.floorsValid, false);
+  for (const broken of [missing, lowered]) {
+    const decision = decide(session(), { engine: stub(LOWER_MODEL), policy: broken });
+    assert.equal(decision.ruleId, "floor-fail-closed");
+    assert.equal(decision.model.id, HIGHER_MODEL.id);
+    assert.equal(decision.action, "switch");
+  }
+});
+
+test("effort is raised when the model was already on the floor", () => {
+  const decision = decide(
+    session({ current: HIGHER_MODEL, paths: ["payments/charge.ts"], keySlot: "google#0" }),
+    { engine: stub(HIGHER_MODEL, 0.9, "low"), policy },
+  );
+  assert.equal(decision.ruleId, "floor-effort");
+  assert.equal(decision.action, "stay");
+  assert.equal(decision.effort, "high");
+});
+
+test("compaction prices a stay as cold even if the flag still says warm", () => {
+  const warm = decide(session({ current: HIGHER_MODEL, cache: "warm", compacted: false, keySlot: "google#0" }), {
+    engine: stub(HIGHER_MODEL),
+    policy,
+  });
+  const cold = decide(session({ current: HIGHER_MODEL, cache: "warm", compacted: true, keySlot: "google#0" }), {
+    engine: stub(HIGHER_MODEL),
+    policy,
+  });
+  assert.equal(warm.stay.cache, "warm");
+  assert.equal(cold.stay.cache, "cold");
+  assert.ok((cold.stay.usd ?? 0) > (warm.stay.usd ?? 0));
+  assert.ok(Math.abs((cold.stay.usd ?? 0) - 0.05334) < 1e-9);
+});
+
+test("one tool failure does not step down off a warm higher model", () => {
+  const dropped = decide(
+    session({
+      current: HIGHER_MODEL,
+      cache: "warm",
+      prefixTokens: 1000,
+      toolFailed: true,
+      sinceStepUp: 5,
+      keySlot: "google#0",
+    }),
+    { engine: stub(LOWER_MODEL, 0.95, "low"), policy },
+  );
+  assert.equal(dropped.ruleId, "no-switch-failure");
+  assert.equal(dropped.action, "stay");
+  assert.equal(dropped.model.tier, "higher");
+  assert.ok((dropped.switchTo.usd ?? 0) < (dropped.stay.usd ?? 0));
+});
+
+test("step-down waits out the cooldown, then only switches when the cold call is cheaper", () => {
+  const base = {
+    current: HIGHER_MODEL,
+    cache: "warm" as const,
+    prefixTokens: 1000,
+    keySlot: "google#0",
+  };
+  const cooling = decide(session({ ...base, sinceStepUp: 1 }), { engine: stub(LOWER_MODEL), policy });
+  assert.equal(cooling.ruleId, "no-switch-cooldown");
+  const down = decide(session({ ...base, sinceStepUp: 3 }), { engine: stub(LOWER_MODEL), policy });
+  assert.equal(down.ruleId, "step-down");
+  assert.equal(down.action, "switch");
+  assert.equal(down.switchLosses.length, 3);
+  const expensive = decide(
+    session({ ...base, sinceStepUp: 3, prefixTokens: 33_000 }),
+    { engine: stub(LOWER_MODEL), policy },
+  );
+  assert.equal(expensive.ruleId, "no-switch-cost");
+});
+
+test("a confident engine steps up inside the budget and not above it", () => {
+  const up = decide(session({ prefixTokens: 33_000 }), { engine: stub(HIGHER_MODEL, 0.9), policy });
+  assert.equal(up.ruleId, "step-up-engine");
+  assert.ok((up.switchTo.usd ?? 0) <= policy.stepUpBudgetUsd);
+  const shy = decide(session({ prefixTokens: 33_000 }), { engine: stub(HIGHER_MODEL, 0.5), policy });
+  assert.equal(shy.ruleId, "no-switch-cost");
+  const over = decide(session({ prefixTokens: 400_000 }), { engine: stub(HIGHER_MODEL, 0.95), policy });
+  assert.equal(over.ruleId, "no-switch-cost");
+  assert.ok((over.switchTo.usd ?? 0) > policy.stepUpBudgetUsd);
+});
+
+test("the cost ceiling blocks a step-up the budget would have allowed", () => {
+  const decision = decide(session({ prefixTokens: 33_000, referenceSpendUsd: 4.97 }), {
+    engine: stub(HIGHER_MODEL, 0.9),
+    policy,
+  });
+  assert.equal(decision.ruleId, "no-switch-ceiling");
+  assert.equal(decision.action, "stay");
+});
+
+test("an unknown prefix blocks an economic switch and not a floor", () => {
+  const economic = decide(session({ prefixKnown: false }), { engine: stub(HIGHER_MODEL, 0.95), policy });
+  assert.equal(economic.ruleId, "no-switch-cost");
+  const floor = decide(session({ prefixKnown: false, paths: ["auth/session.ts"] }), {
+    engine: stub(LOWER_MODEL),
+    policy,
+  });
+  assert.equal(floor.ruleId, "step-up-floor");
+});
+
+test("a slow call steps up when it is under the ceiling", () => {
+  const decision = decide(session({ lastLatencyMs: 30_000, prefixTokens: 1000 }), {
+    engine: stub(LOWER_MODEL, 0.2),
+    policy,
+  });
+  assert.equal(decision.ruleId, "step-up-latency");
+  assert.equal(decision.model.tier, "higher");
+});
+
+test("a 413 on the lower tier steps up even if the engine says stay", () => {
+  const decision = decide(session({ lastStatus: 413 }), { engine: stub(LOWER_MODEL, 0.2), policy });
+  assert.equal(decision.ruleId, "step-up-failure");
+  assert.equal(decision.action, "switch");
+});
+
+test("a 413 on a floored higher tier does not step down", () => {
+  const decision = decide(
+    session({ current: HIGHER_MODEL, paths: ["auth/login.ts"], lastStatus: 413, keySlot: "google#0" }),
+    { engine: stub(LOWER_MODEL), policy },
+  );
+  assert.equal(decision.ruleId, "no-switch-floor-holds");
+  assert.equal(decision.model.tier, "higher");
+});
+
+test("an engine throw stays on the current model", () => {
+  const decision = decide(session(), {
+    engine: {
+      id: "boom",
+      suggest() {
+        throw new Error("nope");
+      },
+    },
+    policy,
+  });
+  assert.equal(decision.ruleId, "stay-on-error");
+  assert.equal(decision.action, "stay");
+  assert.equal(decision.model.tier, "lower");
+  assert.equal(decision.engineOutput, null);
+});
+
+test("routing off and the pinned configs skip the engine", () => {
+  const off = decide(session({ routingEnabled: false, current: HIGHER_MODEL }), { policy });
+  assert.equal(off.ruleId, "routing-off");
+  assert.equal(off.model.tier, "higher");
+  const a = decide(session({ mode: "A" }), { engine: stub(LOWER_MODEL), policy });
+  assert.equal(a.ruleId, "pinned-higher");
+  assert.equal(a.model.id, HIGHER_MODEL.id);
+  const b = decide(session({ mode: "B", current: HIGHER_MODEL, paths: ["payments/a.ts"], toolFailed: true }), { policy });
+  assert.equal(b.ruleId, "pinned-lower");
+  assert.equal(b.model.tier, "lower");
+});
+
+test("the same model stays", () => {
+  const decision = decide(session(), { engine: stub(LOWER_MODEL, 0.55), policy });
+  assert.equal(decision.ruleId, "no-switch-same");
+  assert.equal(decision.action, "stay");
+  assert.ok(decision.switchTo.usd !== null);
+});
+
+test("engines swap without a policy change and can disagree", () => {
+  const text = "add a comment about the race";
+  const rules = decide(session({ taskText: text }), { engine: rulesEngine, policy });
+  const heuristic = decide(session({ taskText: text }), { engine: heuristicEngine, policy });
+  assert.equal(rules.engineId, "rules");
+  assert.equal(heuristic.engineId, "heuristic");
+  assert.notEqual(rules.model.tier, heuristic.model.tier);
+  assert.equal(rules.ruleId, "step-up-engine");
+  assert.equal(heuristic.ruleId, "no-switch-same");
+});
+
+test("engine files do not import the policy", () => {
+  for (const file of ["rulesEngine.ts", "heuristicEngine.ts"]) {
+    const src = readFileSync(new URL(`../plugin/src/core/engines/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /policy\.ts|applyFloors|floorsValid/);
+  }
+});
+
+test("every rule id in the policy file is named in POLICY.md", () => {
+  const md = readFileSync(new URL("../POLICY.md", import.meta.url), "utf8");
+  for (const rule of policy.rules) {
+    assert.ok(md.includes(`rule_id: ${rule}`), rule);
+  }
+});

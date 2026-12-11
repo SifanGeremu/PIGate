@@ -1,0 +1,52 @@
+# policy.yaml version 1
+# JSON plus # comments, which is valid YAML. The loader strips comments and
+# JSON.parse's the rest. It does not accept arbitrary YAML.
+# Human mirror: POLICY.md. Change both in the same commit.
+{
+  "version": 1,
+  "engine": "rules",
+  "models": {
+    "higher": {
+      "provider": "google",
+      "id": "gemini-4-hydrogen",
+      "tier": "higher"
+    },
+    "lower": {
+      "provider": "openrouter",
+      "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "tier": "lower"
+    }
+  },
+  "cost_ceiling_usd": 5,
+  "latency_target_ms": 20000,
+  "expected_output_tokens": 512,
+  "max_switch_ratio": 1.25,
+  "step_up_budget_usd": 0.5,
+  "step_up_confidence": 0.75,
+  "step_down_cooldown_turns": 3,
+  "floors": {
+    "auth/": "higher",
+    "payments/": "higher",
+    "review": "higher",
+    "plan": "higher"
+  },
+  "rules": [
+    "pinned-higher",
+    "pinned-lower",
+    "routing-off",
+    "stay-on-error",
+    "floor-fail-closed",
+    "floor-effort",
+    "step-up-floor",
+    "step-up-failure",
+    "step-up-latency",
+    "step-up-engine",
+    "step-down",
+    "no-switch-cost",
+    "no-switch-ceiling",
+    "no-switch-cooldown",
+    "no-switch-failure",
+    "no-switch-floor-holds",
+    "no-switch-same"
+  ]
+}

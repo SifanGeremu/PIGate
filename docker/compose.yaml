@@ -1,0 +1,28 @@
+# Local Pi only. Harbor runs its own task containers; see scripts/run-heldout.sh.
+services:
+  install:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: pigate-pi:1.9.1
+    volumes:
+      - ..:/work:ro
+    working_dir: /work
+    command: ["pi", "--version"]
+
+  smoke:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: pigate-pi:1.9.1
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      PIGATE_MODE: ${PIGATE_MODE:-Best}
+      PIGATE_TRACE_DIR: /traces
+    volumes:
+      - ..:/work
+      - ../traces:/traces
+    working_dir: /work
+    command: ["bash", "scripts/smoke-inside.sh"]

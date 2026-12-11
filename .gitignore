@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+auth.json
+*.key
+dist/
+*.log
+.pi/agent/auth.json
+
+# Local only. Not part of the submission.
+Assigment.md
+Assignment.md
+*.pdf
+.cursor/
