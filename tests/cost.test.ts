@@ -29,8 +29,8 @@ test("warm stay on the higher model is cheaper than a cold switch at 33k", () =>
   // stay: 33000/1e6*0.075 + 512/1e6*7.5
   close(stay.usd, 0.006315);
   close(stay.cacheWritePremiumUsd, 0);
-  // switch: 33000/1e6*0.25 + 512/1e6*2
-  close(switched.usd, 0.009274);
+  // switch: 33000/1e6*0.158 + 512/1e6*2.2
+  close(switched.usd, 0.0063404);
   assert.ok((stay.usd ?? 0) < (switched.usd ?? 0));
 });
 

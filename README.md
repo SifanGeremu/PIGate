@@ -11,7 +11,7 @@ Routes each Pi model turn between two providers. Engines advise. Policy decides.
 | Harbor | **0.28.0** (release checked 11 Dec 2026) |
 | Harbor agent | built-in `pi` (`harbor.agents.installed.pi`). Not forked. |
 
-Prices checked **11 Dec 2026**: Gemini 4 Hydrogen $1.50 / $7.50 (Google), Nemotron 3 Ultra $0.25 / $2.00 (OpenRouter paid list). The route for the lower model is the `:free` id. Actual spend is $0.
+Prices checked by hand **11 Dec 2026**: Gemini 4 Hydrogen $1.50 / $7.50, cache read $0.075, cache write $0. Nemotron 3 Ultra has no single list price. The estimator uses the lowest listed OpenRouter provider row, $0.158 / $2.20, cache read $0.08. The route we call is the `:free` id. Actual spend is $0.
 
 ## Install the plugin into the pinned Pi
 
@@ -68,4 +68,4 @@ Core tests do not start Pi.
 
 ## Credits
 
-Pi is used, not forked: [earendil-works/pi](https://github.com/earendil-works/pi), package `@earendil-works/pi-coding-agent`. Harbor's Pi agent is used, not forked. No router implementation was copied. Reference prices are from Google's Gemini pricing page and OpenRouter's Nemotron 3 Ultra page, read 11 Dec 2026. The failure scenarios in `PREDICTIONS.md` are the three from the interim submission.
+Pi is used, not forked: [earendil-works/pi](https://github.com/earendil-works/pi), package `@earendil-works/pi-coding-agent`. Harbor's Pi agent is used, not forked. No router implementation was copied. Reference prices were checked by hand on 11 Dec 2026. Gemini's sources are LiteLLM and Bifrost. Nemotron uses the lowest listed row on OpenRouter's provider table. The failure scenarios in `PREDICTIONS.md` are the three from the interim submission.
