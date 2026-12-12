@@ -11,7 +11,8 @@ import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 const policy = loadPolicy();
 
 test("the checked-in policy is valid and versioned", () => {
-  assert.equal(policy.version, 2);
+  assert.equal(policy.version, 3);
+  assert.equal(policy.maxSubtasks, 2);
   assert.equal(policy.floorsValid, true);
   assert.equal(policy.engine, "rules");
 });
@@ -301,14 +302,15 @@ test("rule ids in the core code and policy.yaml are the same set", () => {
 test("with tool calls in the history, every step up to the other provider is refused", () => {
   const history = { toolCallsInHistory: true, prefixTokens: 33_000 };
   const cases = [
-    { name: "engine", over: {}, engine: stub(HIGHER_MODEL, 0.95) },
-    { name: "floor", over: { paths: ["payments/charge.ts"] }, engine: stub(LOWER_MODEL) },
-    { name: "failure", over: { lastStatus: 413 }, engine: stub(LOWER_MODEL, 0.2) },
-    { name: "latency", over: { lastLatencyMs: 30_000 }, engine: stub(LOWER_MODEL, 0.2) },
+    { name: "engine", was: "step-up-engine", over: {}, engine: stub(HIGHER_MODEL, 0.95) },
+    { name: "floor", was: "step-up-floor", over: { paths: ["payments/charge.ts"] }, engine: stub(LOWER_MODEL) },
+    { name: "failure", was: "step-up-failure", over: { lastStatus: 413 }, engine: stub(LOWER_MODEL, 0.2) },
+    { name: "latency", was: "step-up-latency", over: { lastLatencyMs: 30_000 }, engine: stub(LOWER_MODEL, 0.2) },
   ];
-  for (const { name, over, engine } of cases) {
+  for (const { name, was, over, engine } of cases) {
     const decision = decide(session({ ...history, ...over }), { engine, policy });
     assert.equal(decision.ruleId, "no-switch-tool-history", name);
+    assert.equal(decision.wasRule, was, name);
     assert.equal(decision.action, "stay", name);
     assert.equal(decision.model.tier, "lower", name);
   }

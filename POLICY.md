@@ -1,6 +1,6 @@
 # Routing policy
 
-Version **2**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
+Version **3**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
 
 ## Models
 
@@ -60,22 +60,27 @@ Otherwise Best stays. A switch that fails the budget and the ratio is `rule_id: 
 
 Best does not step up to another provider in the main session once the history has a tool call or a tool result. `rule_id: no-switch-tool-history`
 
-This applies to every step-up rule above, floors and provider failures included. The reason is Google's 400, "Function call is missing a thought_signature": Gemini rejects a tool call it did not sign, and the plugin does not edit Pi's request to add a signature. Before the first tool call there is nothing to reject, so a step up on the first call is allowed. After that, the way to the higher model is a sub-task: a fresh context that starts from a written spec.
+This applies to every step-up rule above, floors and provider failures included. The reason is Google's 400, "Function call is missing a thought_signature": Gemini rejects a tool call it did not sign, and the plugin does not edit Pi's request to add a signature. Before the first tool call there is nothing to reject, so a step up on the first call is allowed. After that, the way to the higher model is a sub-task: a fresh context that starts from a written hand-off.
 
 Going back to the previous model after an error, and stepping down, are not blocked by this rule.
 
 ## Escalating with a sub-task
 
-In Best, the main session has one tool the plugin adds, `escalate`, with one argument: a written spec. It runs the spec on the higher model in a fresh context: a separate Pi process that sees only the spec, not the conversation, so there are no unsigned tool calls to reject. The sub-task can read and edit files in the working directory. Its answer comes back to the main session as the tool result. Configs A and B do not get the tool.
+The plugin starts the sub-task itself. It adds no tool to Pi's request, so Pi's system prompt and tool list are untouched.
 
-The model decides whether to call it. The policy decides whether it runs. The engine is asked, floors are applied after it, and the sub-task runs only if the engine or a floor says higher:
+**When.** A turn's decision was `no-switch-tool-history` and the step-up it refused was `step-up-floor` or `step-up-engine`. At the end of that turn, before the next request, the plugin asks the policy once more whether a sub-task may run. A refused `step-up-latency` or `step-up-failure` does not start one, because a sub-task does not fix the main session's provider or its speed. A turn that ended in an error does not start one either.
 
-- It runs when the main session is on the lower model, the engine or a floor asks for the higher model, the higher model is not marked failing, and the estimated sub-task cost stays under the $5 ceiling. `rule_id: subtask-escalate`
-- Otherwise it is refused, and the tool result says why. The refusal reasons are: routing is off or the config is not Best, the main session is already on the higher model, the higher model is marked failing, the engine does not advise higher, or the ceiling would be passed. `rule_id: no-subtask`
+**Who decides.** The engine is asked again, floors are applied after it, and the sub-task runs only if the engine or a floor says higher. `rule_id: subtask-escalate` when all of these hold: the main session is on the lower model, the engine or a floor asks for the higher model, the higher model is not marked failing, fewer than **2** sub-tasks have run in this session (`max_subtasks`), and the estimated cost stays under the $5 ceiling. Otherwise `rule_id: no-subtask`, and the reason says which check failed: routing is off or the config is not Best, the limit is reached, the main session is already on the higher model, the higher model is marked failing, the engine does not advise higher, or the ceiling would be passed.
 
-The estimate for a sub-task is one cold call on the higher model with the spec as the prefix (four characters a token) and the usual 512 output tokens. The sub-task can run many calls, so this is a floor, not a forecast. The trace then stores the sub-task's real token counts, summed over its calls, in one record whose action is `subtask`. The switch loss it logs is the main session's history, which the sub-task does not see.
+**What it gets.** A written hand-off, built by code and not by a model: the user's task text (first 6000 characters), the files the main session edited or wrote, the last 3 tool results (the last 2500 characters of each), and the main session's last message (the last 1000 characters). The sub-task is a separate Pi process on the higher model in the same working directory, with no conversation history, so there are no unsigned tool calls to reject. It can read and edit files. The trace record stores the exact hand-off text.
 
-The sub-task's own plugin runs as config A with no tool, and writes its trace to a temp folder, so each call is counted once.
+**What comes back.** One new message, added after the turn's tool results: the sub-task's last text. Nothing earlier in Pi's request is changed. The main session keeps running on the lower model and sees that message on its next call.
+
+**Cost.** The estimate is one cold call on the higher model with the hand-off as the prefix (four characters a token) and the usual 512 output tokens. A sub-task can run many calls, so this is a floor, not a forecast. The trace then stores the sub-task's real token counts, summed over its calls, in one record whose action is `subtask`. The switch loss it logs is the main session's history, which the sub-task does not see.
+
+The sub-task's own plugin runs as config A and writes its trace to a temp folder, so each call is counted once.
+
+A sub-task does the part it was handed. It does not move the main session to the higher model, so a floor is met only for that part. See `KNOWN_GAPS.md`.
 
 ## Step down
 

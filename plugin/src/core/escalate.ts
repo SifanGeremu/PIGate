@@ -35,6 +35,7 @@ export function decideEscalation(session: Session, spec: string, options: { engi
 
   let why: string | null = null;
   if (!session.routingEnabled || session.mode !== "Best") why = "routing is off or this is not config Best";
+  else if (session.subtasksRun >= policy.maxSubtasks) why = `${session.subtasksRun} sub-tasks already ran; the limit is ${policy.maxSubtasks}`;
   else if (session.current.tier === "higher") why = "the main session is already on the higher model";
   else if (session.failedTargets.includes(modelKey(higher))) why = `${modelKey(higher)} is marked failing this session`;
   else if (suggestion.model.tier !== "higher" && floored.model.tier !== "higher") why = "the engine does not advise the higher model";

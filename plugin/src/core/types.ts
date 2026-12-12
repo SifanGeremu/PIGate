@@ -41,6 +41,8 @@ export interface Session {
   switchError: { previous: ModelRef; message: string } | null;
   /** Any tool call or tool result in the main-session history. */
   toolCallsInHistory: boolean;
+  /** Sub-tasks already started in this session. */
+  subtasksRun: number;
 }
 
 export interface Suggestion {
@@ -87,6 +89,8 @@ export interface Decision {
   subtaskSpec: string | null;
   /** The provider error that caused this decision, when one did. */
   error: string | null;
+  /** When a guard turned a switch into a stay, the rule that had asked for the switch. */
+  wasRule?: string;
 }
 
 /** What an engine is allowed to see. No floors, no prices, no rule ids. */

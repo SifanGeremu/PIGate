@@ -9,6 +9,7 @@ import { EMPTY_ERROR_STATE, nextErrorAction, type ErrorState } from "../keys/err
 import { applyCurrentKey, loadPool, providerForModel, rotate } from "../keys/pool.ts";
 import { actualUsd, referenceUsd } from "../prices.ts";
 import { runSubtask } from "./escalate.ts";
+import { buildHandoffSpec } from "./handoff.ts";
 import { buildReceipt, formatReceipt } from "./receipt.ts";
 import { lastErrorEntryId, pathsIn, toolCallsIn, turnClassIn, userTextFromEntries } from "./snapshot.ts";
 import { applySubtaskSpec, findSubtaskSpec } from "./subtask.ts";
@@ -20,12 +21,12 @@ interface PiApi {
   registerCommand(name: string, options: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> | void }): void;
   setModel(model: unknown): Promise<boolean>;
   setThinkingLevel(level: string): void;
-  registerTool(tool: unknown): void;
   appendUsage?(record: unknown): void;
 }
 
 interface Ctx {
   cwd?: string;
+  signal?: AbortSignal;
   model?: { provider?: string; id?: string } | null;
   modelRegistry?: { find?: (provider: string, id: string) => unknown };
   ui?: { notify?: (message: string, level?: string) => void };
@@ -33,10 +34,14 @@ interface Ctx {
   getContextUsage?: () => { tokens?: number } | null;
 }
 
+/** Step-up rules whose refusal starts a sub-task. Latency and provider failure are not here: a sub-task does not fix the main session's provider. */
+const AUTO_SUBTASK_RULES = ["step-up-floor", "step-up-engine"];
+
 /**
  * Thin Pi adapter. Routing runs at turn_start via setModel, which is before
  * Pi binds the provider client. before_provider_request does not change the
- * model. The only payload edit is a SUBTASK: spec.
+ * model. The only payload edit is a SUBTASK: spec. A sub-task result is added
+ * as one new message at the end of a turn, and nothing earlier is rewritten.
  */
 export default function pigate(pi: PiApi) {
   const pool = loadPool();
@@ -58,14 +63,16 @@ export default function pigate(pi: PiApi) {
   let failedTargets: string[] = [];
   let pendingFallback: { previous: ModelRef; message: string } | null = null;
   let fallbackKicked = false;
+  let wantSubtask = false;
+  let subtasksRun = 0;
   const taskId = process.env.PIGATE_TASK_ID || "local";
   const piCommand = process.env.PIGATE_PI_COMMAND || undefined; // tests only: a fake Pi for the sub-task
   const tracePath = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.jsonl`);
 
+  const rawMode = process.env.PIGATE_MODE ?? "Best"; // read once: the config does not change inside a run
+  const configured: RouteMode = rawMode === "A" || rawMode === "B" || rawMode === "Best" ? rawMode : "Best";
   function mode(): RouteMode {
-    const raw = process.env.PIGATE_MODE ?? "Best";
-    if (raw === "A" || raw === "B" || raw === "Best") return raw;
-    return "Best";
+    return configured;
   }
 
   function currentModel(ctx: Ctx): ModelRef {
@@ -98,6 +105,8 @@ export default function pigate(pi: PiApi) {
     failedTargets = [];
     pendingFallback = null;
     fallbackKicked = false;
+    wantSubtask = false;
+    subtasksRun = 0;
   });
 
   function markCompacted() {
@@ -144,6 +153,7 @@ export default function pigate(pi: PiApi) {
       failedTargets,
       switchError: pendingFallback,
       toolCallsInHistory: toolCallsIn(entries),
+      subtasksRun,
     };
   }
 
@@ -162,6 +172,8 @@ export default function pigate(pi: PiApi) {
       decision = decide({ ...session, routingEnabled: false });
       decision = { ...decision, ruleId: "stay-on-error", reason: `decide threw: ${(error as Error).message}`, action: "stay", model: current };
     }
+    // A step up the main session may not take is handed to a sub-task at the end of this turn.
+    wantSubtask = decision.ruleId === "no-switch-tool-history" && AUTO_SUBTASK_RULES.includes(decision.wasRule ?? "");
     if (note) decision = { ...decision, reason: `${decision.reason} (${note})` };
     note = "";
     const spec = findSubtaskSpec(taskText);
@@ -303,7 +315,8 @@ export default function pigate(pi: PiApi) {
   });
 
 
-  async function escalate(spec: string, signal: AbortSignal | undefined, ctx: Ctx): Promise<string> {
+  /** Policy decides, then the child runs. Returns the child's text, or null when the policy refused. */
+  async function startSubtask(spec: string, signal: AbortSignal | undefined, ctx: Ctx): Promise<string | null> {
     const session: Session = { ...snapshot(ctx, records.length), switchError: null };
     let decision;
     try {
@@ -320,9 +333,8 @@ export default function pigate(pi: PiApi) {
     });
     records.push(record);
     writeTraces(tracePath, records);
-    if (decision.action !== "subtask") {
-      return `Escalation refused (${decision.ruleId}): ${decision.reason}. Keep working on this yourself.`;
-    }
+    if (decision.action !== "subtask") return null;
+    subtasksRun += 1;
     const result = await runSubtask(spec, decision.model, { cwd: ctx.cwd ?? process.cwd(), signal, taskId, command: piCommand });
     record.usage = result.usage;
     record.error = result.error;
@@ -341,29 +353,25 @@ export default function pigate(pi: PiApi) {
     return `${result.text || "(the sub-task returned no text)"}${failure}`;
   }
 
-  if (mode() === "Best" && process.env.PIGATE_SUBTASK !== "1") {
-    pi.registerTool({
-      name: "escalate",
-      label: "Escalate",
-      description:
-        "Hand one self-contained sub-task to a stronger model that starts with a fresh context. " +
-        "It sees only the spec you write, not this conversation, so name the files, the change wanted, and how to check it. " +
-        "The router may refuse. The answer comes back as text; the sub-task can edit files in the working directory.",
-      promptSnippet: "Hand a self-contained sub-task to a stronger model with a fresh context",
-      promptGuidelines: [
-        "Use escalate only after repeated failed attempts at the same problem, and write the spec so it can be done without this conversation.",
-      ],
-      parameters: {
-        type: "object",
-        properties: { spec: { type: "string", description: "The full written spec for the sub-task." } },
-        required: ["spec"],
-      },
-      async execute(_id: string, params: { spec?: string }, signal: AbortSignal | undefined, _update: unknown, ctx: Ctx) {
-        const text = await escalate(String(params?.spec ?? ""), signal, ctx);
-        return { content: [{ type: "text", text }], details: undefined };
-      },
-    });
-  }
+  // The main session cannot step up after a tool call, so the plugin starts the sub-task itself.
+  // turn_end runs before the next request; the result is appended as one message, nothing is rewritten.
+  pi.on("turn_end", async (_event, ctx) => {
+    if (!wantSubtask) return undefined;
+    wantSubtask = false;
+    const event = _event as { entries?: unknown[]; outcome?: string };
+    if (event.outcome !== undefined && event.outcome !== "completed") return undefined; // a failed call is retried, not handed off
+    const spec = buildHandoffSpec(ctx.sessionManager?.getEntries?.() ?? []);
+    const text = await startSubtask(spec, ctx.signal, ctx);
+    if (text === null) return undefined;
+    const content =
+      "A sub-task on a stronger model (fresh context, started from a written hand-off of the task and your last tool results) has run. " +
+      "It may have edited files in the working directory, so re-read a file before you edit it. Its reply:\n\n" +
+      text;
+    return {
+      entries: [...(event.entries ?? []), { type: "custom_message", customType: "pigate-subtask", content, display: true }],
+      continue: true,
+    };
+  });
 
   pi.registerCommand("route", {
     description: "Show the latest routing decisions",

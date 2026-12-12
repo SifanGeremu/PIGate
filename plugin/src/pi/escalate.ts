@@ -61,8 +61,7 @@ function piInvocation(args: string[], override?: string): { command: string; arg
 }
 
 /**
- * Runs one fresh-context Pi on the higher model. The child routes nothing (config A, no
- * escalate tool) and writes its own trace to a temp folder, so its calls are counted once,
+ * Runs one fresh-context Pi on the higher model. The child routes nothing (config A) and writes its own trace to a temp folder, so its calls are counted once,
  * in the parent's record.
  */
 export function runSubtask(spec: string, model: ModelRef, options: { cwd: string; signal?: AbortSignal; taskId: string; timeoutMs?: number; command?: string }): Promise<SubtaskResult> {
@@ -80,7 +79,6 @@ export function runSubtask(spec: string, model: ModelRef, options: { cwd: string
       env: {
         ...process.env,
         PIGATE_MODE: "A",
-        PIGATE_SUBTASK: "1",
         PIGATE_TASK_ID: `${options.taskId}-sub`,
         PIGATE_TRACE_DIR: join(tmpdir(), "pigate-subtask"),
       },

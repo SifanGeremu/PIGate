@@ -1,9 +1,9 @@
-# policy.yaml version 2
+# policy.yaml version 3
 # JSON plus # comments, which is valid YAML. The loader strips comments and
 # JSON.parse's the rest. It does not accept arbitrary YAML.
 # Human mirror: POLICY.md. Change both in the same commit.
 {
-  "version": 2,
+  "version": 3,
   "engine": "rules",
   "models": {
     "higher": {
@@ -24,6 +24,7 @@
   "step_up_budget_usd": 0.5,
   "step_up_confidence": 0.75,
   "step_down_cooldown_turns": 3,
+  "max_subtasks": 2,
   "floors": {
     "auth/": "higher",
     "payments/": "higher",

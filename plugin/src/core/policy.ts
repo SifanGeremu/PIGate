@@ -17,6 +17,7 @@ export interface Policy {
   stepUpBudgetUsd: number;
   stepUpConfidence: number;
   stepDownCooldownTurns: number;
+  maxSubtasks: number;
   floors: Record<string, Tier>;
   floorsValid: boolean;
   rules: string[];
@@ -34,6 +35,7 @@ interface PolicyFile {
   step_up_budget_usd: number;
   step_up_confidence: number;
   step_down_cooldown_turns: number;
+  max_subtasks: number;
   floors: Record<string, Tier>;
   rules: string[];
 }
@@ -64,6 +66,7 @@ export function policyFromFile(raw: PolicyFile, sourcePath: string): Policy {
     stepUpBudgetUsd: raw.step_up_budget_usd,
     stepUpConfidence: raw.step_up_confidence,
     stepDownCooldownTurns: raw.step_down_cooldown_turns,
+    maxSubtasks: raw.max_subtasks,
     floors,
     floorsValid: floorsAreValid(floors),
     rules: raw.rules,

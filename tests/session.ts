@@ -26,6 +26,7 @@ export function session(over: Partial<Session> = {}): Session {
     failedTargets: [],
     switchError: null,
     toolCallsInHistory: false,
+    subtasksRun: 0,
     ...over,
   };
 }

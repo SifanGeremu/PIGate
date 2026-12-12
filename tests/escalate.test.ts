@@ -5,8 +5,8 @@ import { decideEscalation, specTokens } from "../plugin/src/core/escalate.ts";
 import { loadPolicy } from "../plugin/src/core/policy.ts";
 import { modelKey } from "../plugin/src/core/types.ts";
 import { parseSubtaskOutput, subtaskArgs } from "../plugin/src/pi/escalate.ts";
-import { referenceUsd, HIGHER } from "../plugin/src/prices.ts";
-import { CALL, FAILED, USER, fakePi } from "./fakepi.ts";
+import { HIGHER, referenceUsd } from "../plugin/src/prices.ts";
+import { CALL, USER, fakePi } from "./fakepi.ts";
 import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 
 const policy = loadPolicy();
@@ -37,7 +37,7 @@ test("a floor can make the engine's lower answer a sub-task", () => {
   assert.equal(decision.floorApplied, true);
 });
 
-test("a sub-task is refused when off, not Best, on higher, failing, or over the ceiling", () => {
+test("a sub-task is refused when off, not Best, on higher, failing, over the ceiling, or at the limit", () => {
   const engine = stub(HIGHER_MODEL, 0.9);
   const cases: [string, Partial<ReturnType<typeof session>>][] = [
     ["off", { routingEnabled: false }],
@@ -45,6 +45,7 @@ test("a sub-task is refused when off, not Best, on higher, failing, or over the 
     ["higher", { current: HIGHER_MODEL, keySlot: "google#0" }],
     ["failing", { failedTargets: [modelKey(HIGHER_MODEL)] }],
     ["ceiling", { referenceSpendUsd: 5 }],
+    ["limit", { subtasksRun: policy.maxSubtasks }],
   ];
   for (const [name, over] of cases) {
     const decision = decideEscalation(session(over), SPEC, { engine, policy });
@@ -72,35 +73,80 @@ test("the child is told the model, provider, high effort, and the spec, and noth
   assert.deepEqual(args.slice(-7), ["--provider", "google", "--model", "gemini-4-hydrogen", "--thinking", "high", SPEC]);
 });
 
-test("the escalate tool refuses without spawning when the engine says lower", async () => {
-  const pi = fakePi({ PIGATE_PI_COMMAND: "/nonexistent" });
+const FAKE_CHILD = new URL("./fixtures/fake-pi.sh", import.meta.url).pathname;
+const CHILD_USAGE = { input: 2200, output: 130, cacheRead: 900, cacheWrite: 0 };
+
+/** One turn on the lower model with tool calls in the history and a failed tool. */
+async function turn(pi: ReturnType<typeof fakePi>, index: number, failed = true) {
+  pi.ctx.entries = [failed ? USER : { ...USER, message: { role: "user", content: "tidy the loop module" } }, CALL];
+  if (failed) pi.fire("tool_execution_end", { isError: true });
+  await pi.fire("turn_start", { turnIndex: index });
+  return pi.fire("turn_end", { entries: [], outcome: "completed" }) as Promise<{ entries: { type: string; content: string }[]; continue: boolean } | undefined>;
+}
+
+test("a refused step up starts the sub-task at turn end and the result is one appended message", async () => {
+  const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
   pi.fire("session_start");
-  pi.ctx.entries = [{ ...USER, message: { role: "user", content: "fix a typo in the readme" } }, CALL];
-  const tool = pi.tools.get("escalate")!;
-  const out = (await tool.execute("id", { spec: SPEC }, undefined, undefined, pi.ctx)) as { content: { text: string }[] };
-  assert.match(out.content[0].text, /Escalation refused \(no-subtask\)/);
-  assert.equal(pi.traces()[0].rule_id, "no-subtask");
+  const out = await turn(pi, 1);
+  assert.equal(out?.continue, true);
+  assert.equal(out?.entries.length, 1);
+  assert.equal(out?.entries[0].type, "custom_message");
+  assert.match(out!.entries[0].content, /Its reply:\n\nfixed it$/);
+  const [refused, sub] = pi.traces();
+  assert.equal(refused.rule_id, "no-switch-tool-history");
+  assert.equal(sub.rule_id, "subtask-escalate");
+  assert.equal(sub.action, "subtask");
+  assert.deepEqual(sub.usage, CHILD_USAGE);
+  assert.equal(sub.reference_usd, referenceUsd(CHILD_USAGE, HIGHER));
+  assert.match(sub.subtask_spec!, /fix the race condition in the loop/, "the trace keeps the spec the child received");
+  assert.equal(pi.setModelCalls.length, 0, "the main session stayed on the lower model");
 });
 
-test("an allowed escalate runs the child, returns its text, and puts its tokens on one record", async () => {
-  const pi = fakePi({ PIGATE_PI_COMMAND: new URL("./fixtures/fake-pi.sh", import.meta.url).pathname });
+test("no refused step up, no sub-task", async () => {
+  const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
+  pi.fire("session_start");
+  assert.equal(await turn(pi, 1, false), undefined);
+  assert.equal(pi.traces().length, 1);
+});
+
+test("a provider failure or latency step up does not start a sub-task", async () => {
+  const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
+  pi.fire("session_start");
+  pi.fire("after_provider_response", { status: 413 });
+  assert.equal(await turn(pi, 1, false), undefined);
+  const [only] = pi.traces();
+  assert.equal(only.rule_id, "no-switch-tool-history");
+  assert.match(only.reason, /was step-up-failure/);
+  assert.equal(pi.traces().length, 1);
+});
+
+test("the third sub-task is refused at the policy limit and the trace says why", async () => {
+  const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
+  pi.fire("session_start");
+  assert.ok(await turn(pi, 1));
+  assert.ok(await turn(pi, 2));
+  assert.equal(await turn(pi, 3), undefined);
+  const last = pi.traces().at(-1)!;
+  assert.equal(last.rule_id, "no-subtask");
+  assert.match(last.reason, /limit is 2/);
+});
+
+test("a failed turn is not handed off", async () => {
+  const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
   pi.fire("session_start");
   pi.ctx.entries = [USER, CALL];
-  const tool = pi.tools.get("escalate")!;
-  const out = (await tool.execute("id", { spec: SPEC }, undefined, undefined, pi.ctx)) as { content: { text: string }[] };
-  assert.equal(out.content[0].text, "fixed it");
-  const [record] = pi.traces();
-  assert.equal(record.rule_id, "subtask-escalate");
-  assert.equal(record.action, "subtask");
-  assert.deepEqual(record.usage, { input: 2200, output: 130, cacheRead: 900, cacheWrite: 0 });
-  assert.equal(record.reference_usd, referenceUsd(record.usage!, HIGHER));
-  assert.equal(record.actual_usd, 0);
-  assert.equal(pi.setModelCalls.length, 0, "the main session did not change model");
+  pi.fire("tool_execution_end", { isError: true });
+  await pi.fire("turn_start", { turnIndex: 1 });
+  assert.equal(await pi.fire("turn_end", { entries: [], outcome: "error" }), undefined);
+  assert.equal(pi.traces().length, 1);
 });
 
-test("configs A and B, and the child itself, do not get the escalate tool", () => {
-  assert.equal(fakePi({ PIGATE_MODE: "A" }).tools.size, 0);
-  assert.equal(fakePi({ PIGATE_MODE: "B" }).tools.size, 0);
-  assert.equal(fakePi({ PIGATE_SUBTASK: "1" }).tools.size, 0);
-  assert.equal(fakePi().tools.size, 1);
+test("configs A and B never start a sub-task, and no tool is added to Pi's request", async () => {
+  for (const PIGATE_MODE of ["A", "B"]) {
+    const pi = fakePi({ PIGATE_MODE, PIGATE_PI_COMMAND: FAKE_CHILD });
+    pi.fire("session_start");
+    assert.equal(await turn(pi, 1), undefined);
+    assert.equal(pi.tools.size, 0);
+  }
+  assert.equal(fakePi().tools.size, 0, "Best registers no tool either");
 });

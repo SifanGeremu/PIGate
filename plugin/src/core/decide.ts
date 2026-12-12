@@ -162,6 +162,7 @@ function guardSwitch(session: Session, decision: Decision): Decision {
     model: session.current,
     switchLosses: [],
     reason: `${blocked.reason} (was ${decision.ruleId})`,
+    wasRule: decision.ruleId,
   };
 }
 
