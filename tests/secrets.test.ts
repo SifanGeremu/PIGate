@@ -27,7 +27,7 @@ test("a template is allowed and a raw key, a provider key, or a fragment is not"
 
   const assigned = tree();
   mkdirSync(join(assigned, "smoke-runs"), { recursive: true });
-  writeFileSync(join(assigned, "smoke-runs", "job.json"), 'GEMINI_API_KEY=AIzaSyTHISISNOTAREALKEYVALUE12345\n');
+  writeFileSync(join(assigned, "smoke-runs", "config.json"), 'GEMINI_API_KEY=AIzaSyTHISISNOTAREALKEYVALUE12345\n');
   assert.throws(() => assertNoKeyMaterial(assigned), /key-like text/);
 
   const nvidia = tree();
@@ -36,7 +36,7 @@ test("a template is allowed and a raw key, a provider key, or a fragment is not"
   assert.throws(() => assertNoKeyMaterial(nvidia), /key-like text/);
   const nvidiaAssigned = tree();
   mkdirSync(join(nvidiaAssigned, "runs"), { recursive: true });
-  writeFileSync(join(nvidiaAssigned, "runs", "job.json"), 'NVIDIA_API_KEY=somethingnotatemplate\n');
+  writeFileSync(join(nvidiaAssigned, "runs", "config.json"), 'NVIDIA_API_KEY=somethingnotatemplate\n');
   assert.throws(() => assertNoKeyMaterial(nvidiaAssigned), /key-like text/);
 
   const fragment = tree();
@@ -63,4 +63,15 @@ test("the held-out runner passes key templates, not the shell values", () => {
   assert.doesNotMatch(text, /--ae "NVIDIA_API_KEY=/);
   assert.doesNotMatch(text, /--ae "GEMINI_API_KEY=/);
   assert.doesNotMatch(text, /--ae "OPENROUTER_API_KEY=/);
+});
+
+test("a real value from .env is found by exact match, and a task's own test key lines in a Pi session are not a leak", () => {
+  const dir = tree();
+  writeFileSync(join(dir, ".env"), "SOME_API_KEY=thisisalongfakevalue123456\n");
+  mkdirSync(join(dir, "runs", "Best", "agent", "pi", "sessions"), { recursive: true });
+  const session = join(dir, "runs", "Best", "agent", "pi", "sessions", "s.jsonl");
+  writeFileSync(session, 'assert "OPENROUTER_API_KEY=sk-new-key" in text\n');
+  assert.doesNotThrow(() => assertNoKeyMaterial(dir));
+  writeFileSync(session, "oops thisisalongfakevalue123456 oops\n");
+  assert.throws(() => assertNoKeyMaterial(dir), (e: Error) => /real key value/.test(e.message) && !e.message.includes("thisisalongfakevalue123456"));
 });
