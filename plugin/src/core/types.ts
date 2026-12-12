@@ -94,6 +94,8 @@ export interface Decision {
   error: string | null;
   /** When a guard turned a switch into a stay, the rule that had asked for the switch. */
   wasRule?: string;
+  /** Post-run (not used in held-out results): set when this decision leaves a floor call on the lower model. Says why. */
+  floorMissed?: string;
 }
 
 /** What an engine is allowed to see. No floors, no prices, no rule ids. */

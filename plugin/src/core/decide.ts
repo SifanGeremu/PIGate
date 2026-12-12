@@ -127,7 +127,28 @@ export function decide(session: Session, options: DecideOptions = {}): Decision 
   } catch {
     // decideCore reports the unreadable policy and stays. No block list means no tool-history block.
   }
-  return guardSwitch(session, decideCore(session, options), blocks);
+  const decision = guardSwitch(session, decideCore(session, options), blocks);
+  try {
+    return markFloorMissed(session, decision, options.policy ?? loadPolicy());
+  } catch {
+    return decision; // an unreadable policy was already reported by decideCore
+  }
+}
+
+const BELOW_FLOOR_RULES = ["switch-back-on-error", "no-switch-target-failing", "no-switch-tool-history"];
+
+/**
+ * Post-run (not used in held-out results). switch-back-on-error runs before the floors and the guards run after them, so
+ * either can leave a review/plan/auth/payments call on the lower model. The only model at or above the floor is the
+ * higher one, and in all three cases it is the one that failed or is refused, so it cannot be used. Say so in the
+ * decision (and so in the trace) instead of doing it silently.
+ */
+function markFloorMissed(session: Session, decision: Decision, policy: Policy): Decision {
+  if (session.mode !== "Best" || !session.routingEnabled) return decision;
+  if (decision.model.tier !== "lower" || !BELOW_FLOOR_RULES.includes(decision.ruleId)) return decision;
+  const floor = applyFloors({ model: LOWER_MODEL, effort: "medium", confidence: 1, reason: "floor probe" }, session, policy);
+  if (floor.model.tier !== "higher") return decision;
+  return { ...decision, floorMissed: `${decision.ruleId} keeps this call on the lower model although a floor needs the higher one` };
 }
 
 /**

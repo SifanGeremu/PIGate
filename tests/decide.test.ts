@@ -374,3 +374,46 @@ test("routing off pins the offModel when one is given, and keeps the current mod
   assert.equal(keep.action, "stay");
   assert.equal(keep.model.id, LOWER_MODEL.id);
 });
+
+// Post-run (not used in held-out results): a call below its floor is marked, not silent.
+const SWITCH_ERROR = { previous: LOWER_MODEL, message: "400 bad request" };
+const FLOOR_CASES: [string, Partial<Parameters<typeof session>[0]>][] = [
+  ["auth/", { paths: ["src/auth/login.ts"] }],
+  ["payments/", { paths: ["payments/charge.ts"] }],
+  ["review", { turnClass: "review" }],
+  ["plan", { turnClass: "plan" }],
+];
+
+for (const [name, floor] of FLOOR_CASES) {
+  test(`floor_missed: switch-back-on-error below the ${name} floor is marked`, () => {
+    const d = decide(session({ ...floor, current: HIGHER_MODEL, switchError: SWITCH_ERROR }), { policy });
+    assert.equal(d.ruleId, "switch-back-on-error");
+    assert.equal(d.model.tier, "lower");
+    assert.match(d.floorMissed ?? "", /floor needs the higher/);
+  });
+  test(`floor_missed: no-switch-tool-history below the ${name} floor is marked`, () => {
+    const blocking = { ...policy, toolHistoryBlockProviders: [HIGHER_MODEL.provider] };
+    const d = decide(session({ ...floor, current: LOWER_MODEL, toolCallsInHistory: true }), { policy: blocking, engine: stub(LOWER_MODEL) });
+    assert.equal(d.ruleId, "no-switch-tool-history");
+    assert.match(d.floorMissed ?? "", /floor needs the higher/);
+  });
+}
+
+test("floor_missed: no-switch-target-failing below a floor is marked, and a call with no floor is not", () => {
+  const d = decide(session({ paths: ["payments/x.ts"], current: LOWER_MODEL, failedTargets: [`${HIGHER_MODEL.provider}/${HIGHER_MODEL.id}`] }), { policy, engine: stub(LOWER_MODEL) });
+  assert.equal(d.ruleId, "no-switch-target-failing");
+  assert.ok(d.floorMissed);
+  const none = decide(session({ current: HIGHER_MODEL, switchError: SWITCH_ERROR }), { policy });
+  assert.equal(none.ruleId, "switch-back-on-error");
+  assert.equal(none.floorMissed, undefined);
+});
+
+test("floor_missed reaches the trace record", async () => {
+  const { traceFromDecision } = await import("../plugin/src/pi/traces.ts");
+  const d = decide(session({ paths: ["payments/x.ts"], current: HIGHER_MODEL, switchError: SWITCH_ERROR }), { policy });
+  const meta = { decisionId: "x-1", ts: "2026-12-12T00:00:00.000Z", taskId: "x", turnIndex: 0 };
+  const r = traceFromDecision(d, meta);
+  assert.equal(r.floor_missed, true);
+  assert.match(r.floor_missed_reason ?? "", /floor needs the higher/);
+  assert.equal(traceFromDecision(decide(session(), { policy }), meta).floor_missed, undefined);
+});

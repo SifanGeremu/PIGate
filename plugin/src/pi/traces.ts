@@ -71,6 +71,9 @@ export interface TraceRecord {
   error: string | null;
   /** The API the call went through: openrouter, nvidia or openai. A route change is a failover, not a switch. */
   route: string;
+  /** Post-run (not used in held-out results). Present only when the call runs below its floor. Not in TRACE_FIELDS, so older traces stay valid. */
+  floor_missed?: boolean;
+  floor_missed_reason?: string;
 }
 
 export function traceFromDecision(
@@ -107,6 +110,10 @@ export function traceFromDecision(
     error: decision.error,
     route: meta.route ?? decision.model.provider,
   };
+  if (decision.floorMissed) {
+    record.floor_missed = true;
+    record.floor_missed_reason = decision.floorMissed;
+  }
   assertTrace(record);
   return record;
 }
