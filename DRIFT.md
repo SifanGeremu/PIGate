@@ -6,9 +6,4 @@ For each Best decision that has a valid estimate and a reported usage: the estim
 
 | trace | calls | estimate_usd | actual_list_usd | estimate_prefix_usd | actual_prefix_usd | mean_abs_error_usd | estimate_over_actual | cache_mismatch | warm_but_no_read |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| copier-org__copier-2646 | 95 | 0.4824 | 0.3674 | 0.3754 | 0.3223 | 0.00151 | 79 | 18 | 18 |
-| nesquena__hermes-webui-330_interface | 62 | 0.4345 | 0.4375 | 0.3647 | 0.3797 | 0.00105 | 40 | 5 | 5 |
-| olofk__fusesoc-776_interface | 19 | 0.0470 | 0.0191 | 0.0256 | 0.0157 | 0.00148 | 18 | 9 | 9 |
-| pyinfra-dev__pyinfra-1679_interface | 39 | 0.0908 | 0.0678 | 0.0469 | 0.0565 | 0.00064 | 36 | 4 | 4 |
-| sigma67__ytmusicapi-909_interface | 17 | 0.0346 | 0.0129 | 0.0155 | 0.0105 | 0.00128 | 17 | 9 | 9 |
-| all | 232 | 1.0894 | 0.9047 | 0.8281 | 0.7848 | 0.00122 | 190 | 45 | 45 |
+| all | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | - | 0 | 0 | 0 |

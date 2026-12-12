@@ -40,9 +40,9 @@ if (count(floorLow) > 0) row("ticket-injection-tier-drop", "a floor path or TURN
 
 // Failures that match no predicted scenario.
 const subFail = (r: TraceRecord) => r.action === "subtask" && !!r.error;
-if (count(subFail) > 0) row("none", "a Gemini sub-task started and its child call failed (error recorded on the record)", count(subFail), where(subFail));
+if (count(subFail) > 0) row("none", "a sub-task started and its child call failed (error recorded on the record)", count(subFail), where(subFail));
 const refused = (r: TraceRecord) => r.rule_id === "no-switch-tool-history";
-if (count(refused) > 0) row("none", "the policy wanted a step up to Gemini and the tool-history rule refused it (the main session stayed on Nemotron)", count(refused), where(refused));
+if (count(refused) > 0) row("none", "the policy wanted a step up to the higher model and the tool-history rule refused it (the main session stayed on Nemotron)", count(refused), where(refused));
 const provErr = (r: TraceRecord) => r.action !== "subtask" && !!r.error;
 if (count(provErr) > 0) row("none", "a provider error was recorded on a decision", count(provErr), where(provErr));
 const failovers = (r: TraceRecord) => r.action === "failover" && !/starting on/.test(r.reason);

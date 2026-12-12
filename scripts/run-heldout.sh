@@ -22,17 +22,21 @@ fi
 CONFIG="${1:?usage: scripts/run-heldout.sh A|B|Best [id]}"
 ONLY="${2:-}"
 case "$CONFIG" in
-  A) MODEL="google/gemini-4-hydrogen"; MODE="A" ;;
+  A) MODEL="openai/gpt-6.2-sol"; MODE="A" ;;
   B) MODEL="openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"; MODE="B" ;;
   Best) MODEL="openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"; MODE="Best" ;;
   *) echo "config must be A, B, or Best" >&2; exit 1 ;;
 esac
 
-if [ -z "${GEMINI_API_KEY:-}" ] && [ -n "${GOOGLE_API_KEY:-}" ]; then
-  export GEMINI_API_KEY="$GOOGLE_API_KEY"
+# Keys by config. A needs OpenAI. B needs a Nemotron route. Best needs both. Values never go in the repo.
+NEED_OPENAI=0; NEED_NEMOTRON=0
+case "$CONFIG" in A) NEED_OPENAI=1 ;; B) NEED_NEMOTRON=1 ;; Best) NEED_OPENAI=1; NEED_NEMOTRON=1 ;; esac
+if [ "$NEED_OPENAI" = 1 ] && [ -z "${OPENAI_API_KEY:-}" ]; then
+  echo "Stop. Set OPENAI_API_KEY in the environment. Do not put it in the repo." >&2
+  exit 1
 fi
-if [ -z "${GEMINI_API_KEY:-}" ] || [ -z "${OPENROUTER_API_KEY:-}" ]; then
-  echo "Stop. Set GEMINI_API_KEY and OPENROUTER_API_KEY in the environment. Do not put them in the repo." >&2
+if [ "$NEED_NEMOTRON" = 1 ] && [ -z "${NVIDIA_API_KEY:-}" ] && [ -z "${OPENROUTER_API_KEY:-}" ]; then
+  echo "Stop. Set NVIDIA_API_KEY or OPENROUTER_API_KEY in the environment. Do not put them in the repo." >&2
   exit 1
 fi
 
@@ -60,8 +64,8 @@ while IFS= read -r ID || [ -n "$ID" ]; do
     --ae "PIGATE_TASK_ID=$ID" \
     --ae "PIGATE_TRACE_DIR=/traces" \
     --ae "PIGATE_ENGINE=${PIGATE_ENGINE:-rules}" \
-    --ae "PIGATE_GEMINI_RPM=${PIGATE_GEMINI_RPM:-4}" \
-    --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' \
+    --ae "PIGATE_NEMOTRON_RPM=${PIGATE_NEMOTRON_RPM:-12}" \
+    --ae 'OPENAI_API_KEY=${OPENAI_API_KEY}' \
     --ae 'OPENROUTER_API_KEY=${OPENROUTER_API_KEY}' \
     --ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' \
     --mounts-json "[{\"type\":\"bind\",\"source\":\"$PWD/plugin\",\"target\":\"/root/.pi/agent/extensions/pigate\"},{\"type\":\"bind\",\"source\":\"$TRACES\",\"target\":\"/traces\"}]"

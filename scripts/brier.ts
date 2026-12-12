@@ -48,10 +48,10 @@ if (process.argv[1]?.endsWith("brier.ts")) {
     "",
     "## Why the predicted scenarios did or did not happen",
     "",
-    `- Decisions in the Best traces: ${recs.length}. Model switches among them: ${switches}. A switch down followed by a switch up (\`warm-cache-switch-spike\`) needs switches; the no-switch-tool-history rule and the exhausted Gemini quota (see \`KNOWN_GAPS.md\`) kept that count at ${switches}. The scenario did not happen because the plugin could not switch, not because the drop rule was tested and held. The prediction (${p["warm-cache-switch-spike"]}) was about a path these runs barely exercised.`,
+    `- Decisions in the Best traces: ${recs.length}. Model switches among them: ${switches}. \`warm-cache-switch-spike\` needs a switch down followed by a switch up in one run. Whether the count of ${switches} is low because the policy held or because few runs reached that path is not decided here; see \`KNOWN_GAPS.md\`.`,
     `- Compaction events in Pi's output across all runs: ${compactionEvents}. Largest prefix seen in a Best trace: ${maxPrefix} tokens. \`compaction-cache-blindspot\` needs a compaction; none ran, so the hook is still unproven in either direction.`,
     `- Decisions with a floor path (auth/ or payments/) or a floor applied: ${floorDecisions}. \`ticket-injection-tier-drop\` needs a sensitive path; the held-out tasks did not touch one, so the floor was not exercised by these runs (it is covered by unit tests).`,
-    "- The score is low because all three events were not seen, not because the predictions were well separated. Three scenarios and a few runs cannot show that.",
+    `- ${Object.values(o).every((v) => v === 0) ? "None of the three events was seen, so the score only says the predictions were not zero." : "At least one event was seen."} Three scenarios and a few runs cannot show that the predictions were well separated.`,
     "",
   ].join("\n");
   writeFileSync("BRIER.md", md);

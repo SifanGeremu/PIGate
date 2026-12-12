@@ -1,5 +1,30 @@
 # Known gaps
 
+## Rerun rule (written before the reruns started, 12 Dec 2026)
+
+- Only runs cut short by a provider rate limit (the agent's last assistant message was a 429, as `RESULTS.md` marks it) are rerun. Each is rerun once. The same rule holds for B and Best.
+- A finished run is never rerun, whatever its pass bit.
+- Every attempt stays in `runs/`: each attempt is a folder under `runs/<config>/<id>/harbor/`. Before a rerun the earlier `result.json` is kept as `result-attemptN.json` and the earlier `pigate-traces` as `pigate-traces-attemptN`.
+- `RESULTS.md` shows the attempt count (the number of those folders) and uses the latest attempt. If the latest attempt gives no usable result, the row says "not run" and the reason; the earlier result is still in `result-attemptN.json`.
+- Best is not rerun now. Best runs once, after the policy change to the OpenAI upper tier, so no NVIDIA calls are wasted on a policy that is gone.
+- The four B reruns that this rule picks (from `RESULTS.md` before the reruns): `nesquena__hermes-webui-330_interface`, `copier-org__copier-2646`, `olofk__fusesoc-776_interface`, `sigma67__ytmusicapi-909_interface`. `copier-org__copier-2646` B had passed=true but ended on a 429, so it is cut short by this rule. The hermes B id already had an earlier attempt that died in Harbor's setup (no model call, not a rate limit); the rerun is the next attempt.
+
+## Pacing waits (added 12 Dec 2026)
+
+- Calls on the Nemotron routes (B and Best) start at least 5000 ms apart (`PIGATE_NEMOTRON_RPM=12`). 12 a minute is our choice, not a published limit; NVIDIA publishes none and its responses carry no limit headers (checked 12 Dec 2026, a small request returned 200 with no limit headers). The same wait applies to B and Best. It is left out of the call latency the policy sees. OpenAI calls are not paced.
+- The first B and Best runs had no wait, so a B rerun and an old attempt are not under the same conditions. `RESULTS.md` says so.
+- Waited milliseconds per call are only in each run's `pi.txt` (`pace nemotron waited_ms=`). They are not summed anywhere.
+
+## Model change (12 Dec 2026): the pool is OpenAI gpt-6.2-sol plus Nemotron 3 Ultra
+
+- Gemini 4 Hydrogen was dropped: its free quota is 20 requests a day, so A could not run. A is now `gpt-6.2-sol` pinned at Pi's default effort. See `MODEL_POOL.md` for the price check and why not gpt-5.4.
+- The Gemini-tier Best runs and traces are in `runs-old/Best/` and `traces-old/` (not deleted): all five ids, ten files in `traces-old/`. The five `runs/A/<id>/not-run.json` markers (Gemini rate limit) are in `runs-old/A/`. If the new Best does not finish all five ids, `RESULTS.md` shows the old Best runs in their own section "upper tier Gemini, not comparable to A".
+- Several lines below were written for the Gemini pool (held-out status, the Gemini 400, sub-tasks on Gemini, the Gemini pacing). They are kept as the history of what was seen. Where they disagree with this section, this section is current.
+- Tool history after a switch: a smoke on 12 Dec 2026 (`evidence/smoke-openai/`: Pi 1.9.1 in Docker, call 1 on Nemotron via NVIDIA with one bash tool call, call 2 on `gpt-6.2-sol`) got a normal answer. So `no-switch-tool-history` now lists only `google` (policy v5). That is two calls, one prompt, one switch. It does not show OpenAI accepts every tool-call shape, and the thinking blocks are not carried over (listed in the switch losses).
+- A cold switch to OpenAI is billed with a cache-write premium: in that smoke the call after the switch reported 34256 cache-write tokens and 3 uncached input tokens, about $0.086. gpt-6.2-sol's cache write price ($2.50 per million) is OpenAI's 30-minute write price from its pricing page; whether Pi's default request uses that cache mode every time is not known beyond this smoke.
+- OpenAI spend is computed from provider-reported tokens at list price, because the response has no dollars. It may differ from OpenAI's invoice (for example if a call is billed in a tier or mode not modeled). The spend guard (10 USD) counts finished, imported runs only, so it can overshoot by up to one run.
+- The cost estimate before the runs (`scripts/estimate-cost.ts`) reprices earlier Nemotron token counts at gpt-6.2-sol prices. A different model writes different amounts of reasoning output, so it is a rough guide. It uses 5 earlier runs with at least 300K cache-read tokens.
+
 - Before the first push, I rewrote local git history (non-PREDICTIONS files). PREDICTIONS.md content was not changed. Its commit is bfb01e669e29ca91e530b435cd98ac27cf72ec26, dated 2026-12-11, before any held-out run.
 - Held-out status (see `RESULTS.md`, which is generated and lists every id and config, with "not run" where a run does not exist): config A was not run on any of the five ids, because the Google free-tier daily quota for `gemini-4-hydrogen` on this key (20 requests a day) was already used on 12 Dec 2026 (`runs/A/*/not-run.json`; the first A attempt on `nesquena__hermes-webui-330_interface` got the 429, the other four were not attempted). The held-out set is therefore incomplete: nothing in this repo compares Best with A. A smoke on `ASPP__pelita-863` and later smokes did send provider requests; those ids are not in `HELDOUT.md`.
 - The 9 Dec 2026 probe (Pi 1.8.0, other Gemini models) reported `cache_read` and `cache_write` as 0 on every call. If Hydrogen or Nemotron do the same, the warm/cold estimates will not match the bill. The trace keeps both numbers so the drift is visible.

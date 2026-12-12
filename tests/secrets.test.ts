@@ -57,11 +57,11 @@ test("smoke traces stay out of traces/", () => {
 
 test("the held-out runner passes key templates, not the shell values", () => {
   const text = readFileSync("scripts/run-heldout.sh", "utf8");
-  assert.match(text, /--ae 'GEMINI_API_KEY=\$\{GEMINI_API_KEY\}'/);
+  assert.match(text, /--ae 'OPENAI_API_KEY=\$\{OPENAI_API_KEY\}'/);
   assert.match(text, /--ae 'OPENROUTER_API_KEY=\$\{OPENROUTER_API_KEY\}'/);
   assert.match(text, /--ae 'NVIDIA_API_KEY=\$\{NVIDIA_API_KEY\}'/);
   assert.doesNotMatch(text, /--ae "NVIDIA_API_KEY=/);
-  assert.doesNotMatch(text, /--ae "GEMINI_API_KEY=/);
+  assert.doesNotMatch(text, /--ae "OPENAI_API_KEY=/);
   assert.doesNotMatch(text, /--ae "OPENROUTER_API_KEY=/);
 });
 
@@ -74,4 +74,13 @@ test("a real value from .env is found by exact match, and a task's own test key 
   assert.doesNotThrow(() => assertNoKeyMaterial(dir));
   writeFileSync(session, "oops thisisalongfakevalue123456 oops\n");
   assert.throws(() => assertNoKeyMaterial(dir), (e: Error) => /real key value/.test(e.message) && !e.message.includes("thisisalongfakevalue123456"));
+});
+
+test("an OpenAI key shape and an OPENAI_API_KEY assignment are caught, a template is not", () => {
+  const dir = tree();
+  mkdirSync(join(dir, "runs", "A"), { recursive: true });
+  writeFileSync(join(dir, "runs", "A", "config.json"), '{"env":{"OPENAI_API_KEY":"${OPENAI_API_KEY}"}}\n');
+  assertNoKeyMaterial(dir);
+  writeFileSync(join(dir, "runs", "A", "leak.txt"), `key sk-proj-${"a1B2".repeat(15)}\n`);
+  assert.throws(() => assertNoKeyMaterial(dir));
 });
