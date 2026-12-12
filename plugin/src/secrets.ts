@@ -4,12 +4,12 @@ import { join } from "node:path";
 const OUTPUT_DIRS = ["runs", "smoke-runs", "smoke-traces", "traces"] as const;
 
 const KEY_ASSIGNMENT =
-  /(?:GEMINI_API_KEY|OPENROUTER_API_KEY|GOOGLE_API_KEY|GEMINI_API_KEYS|OPENROUTER_API_KEYS|GOOGLE_API_KEYS)\s*["']?\s*[:=]\s*["']?(?!\$\{)[^\s"',}\\]{8,}/;
+  /(?:GEMINI_API_KEY|OPENROUTER_API_KEY|GOOGLE_API_KEY|GEMINI_API_KEYS|OPENROUTER_API_KEYS|GOOGLE_API_KEYS|NVIDIA_API_KEY|NVIDIA_API_KEYS)\s*["']?\s*[:=]\s*["']?(?!\$\{)[^\s"',}\\]{8,}/;
 
-const PROVIDER_KEY = /AIza[0-9A-Za-z\-_]{20,}|sk-or-v1-[0-9A-Za-z]{10,}/;
+const PROVIDER_KEY = /AIza[0-9A-Za-z\-_]{20,}|sk-or-v1-[0-9A-Za-z]{10,}|nvapi-[0-9A-Za-z\-_]{10,}/;
 
 const REDACTED_FRAGMENT =
-  /(?:GEMINI_API_KEY|OPENROUTER_API_KEY|GOOGLE_API_KEY)[^\n]{0,80}\*{4}/;
+  /(?:GEMINI_API_KEY|OPENROUTER_API_KEY|GOOGLE_API_KEY|NVIDIA_API_KEY)[^\n]{0,80}\*{4}/;
 
 /** Throws if a job output folder contains a key, a key fragment, or a raw assignment. */
 export function assertNoKeyMaterial(dir: string): void {

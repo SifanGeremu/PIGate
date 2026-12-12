@@ -30,6 +30,15 @@ test("a template is allowed and a raw key, a provider key, or a fragment is not"
   writeFileSync(join(assigned, "smoke-runs", "job.json"), 'GEMINI_API_KEY=AIzaSyTHISISNOTAREALKEYVALUE12345\n');
   assert.throws(() => assertNoKeyMaterial(assigned), /key-like text/);
 
+  const nvidia = tree();
+  mkdirSync(join(nvidia, "traces"), { recursive: true });
+  writeFileSync(join(nvidia, "traces", "x.jsonl"), '{"k":"nvapi-abcdefghijklmnopqrstuvwxyz0123"}\n');
+  assert.throws(() => assertNoKeyMaterial(nvidia), /key-like text/);
+  const nvidiaAssigned = tree();
+  mkdirSync(join(nvidiaAssigned, "runs"), { recursive: true });
+  writeFileSync(join(nvidiaAssigned, "runs", "job.json"), 'NVIDIA_API_KEY=somethingnotatemplate\n');
+  assert.throws(() => assertNoKeyMaterial(nvidiaAssigned), /key-like text/);
+
   const fragment = tree();
   mkdirSync(join(fragment, "runs"), { recursive: true });
   writeFileSync(join(fragment, "runs", "config.json"), '"OPENROUTER_API_KEY": "sk-o****xyz"\n');

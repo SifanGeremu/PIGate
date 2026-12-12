@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "check-keys": "node --experimental-strip-types scripts/check-keys.ts",
     "results": "node --experimental-strip-types scripts/gen-results.ts"
   }
 }
