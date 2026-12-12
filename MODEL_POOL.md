@@ -29,8 +29,8 @@ gpt-5.4 was the first choice. It exists on this key and Pi 1.9.1 has it. OpenAI'
 
 ## Configs
 
-- A: gpt-6.2-sol pinned, default effort.
-- B: Nemotron 3 Ultra pinned.
+- A: gpt-6.2-sol pinned. It ran at thinking level **high** (`pinned()` in `plugin/src/core/decide.ts` sets high for the higher model; each A run's `pi.txt` logs `thinking_level_changed` to `high`). It was not run at Pi's default effort.
+- B: Nemotron 3 Ultra pinned, at thinking level **medium** (set by the same `pinned()`), so A and B differ in effort as well as in model.
 - Best: the router. "Best" is the name of the config, not a claim that it is the best model.
 
 Pi 1.9.1 support: the bundled catalog lists provider `openai`, model `gpt-6.2-sol` with the same prices. Tool-call history after a Nemotron to OpenAI switch: tested on 12 Dec 2026 in Pi 1.9.1 in Docker (`evidence/smoke-openai/`, 2 calls: call 1 Nemotron via NVIDIA with one bash tool call, call 2 `gpt-6.2-sol`). Call 2 answered normally. The call after the switch reported 34256 cache-write tokens, 3 uncached input tokens and 5 output tokens, about $0.086 at list price (computed from those tokens).
