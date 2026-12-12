@@ -6,7 +6,7 @@ import { loadPolicy } from "../plugin/src/core/policy.ts";
 import { modelKey } from "../plugin/src/core/types.ts";
 import { parseSubtaskOutput, subtaskArgs } from "../plugin/src/pi/escalate.ts";
 import { HIGHER, referenceUsd } from "../plugin/src/prices.ts";
-import { CALL, USER, fakePi } from "./fakepi.ts";
+import { CALL, USER, fakePi, blockOpenAIToolHistory } from "./fakepi.ts";
 import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 
 const policy = loadPolicy();
@@ -84,7 +84,8 @@ async function turn(pi: ReturnType<typeof fakePi>, index: number, failed = true)
   return pi.fire("turn_end", { entries: [], outcome: "completed" }) as Promise<{ entries: { type: string; content: string }[]; continue: boolean } | undefined>;
 }
 
-test("a refused step up starts the sub-task at turn end and the result is one appended message", async () => {
+test("a refused step up starts the sub-task at turn end and the result is one appended message", async (t) => {
+  blockOpenAIToolHistory(t);
   const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
   pi.fire("session_start");
   const out = await turn(pi, 1);
@@ -109,7 +110,8 @@ test("no refused step up, no sub-task", async () => {
   assert.equal(pi.traces().length, 1);
 });
 
-test("a provider failure or latency step up does not start a sub-task", async () => {
+test("a provider failure or latency step up does not start a sub-task", async (t) => {
+  blockOpenAIToolHistory(t);
   const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
   pi.fire("session_start");
   pi.ctx.entries = [USER, CALL];
@@ -123,7 +125,8 @@ test("a provider failure or latency step up does not start a sub-task", async ()
   assert.equal(pi.traces().filter((r) => r.rule_id === "subtask-escalate").length, 0);
 });
 
-test("the third sub-task is refused at the policy limit and the trace says why", async () => {
+test("the third sub-task is refused at the policy limit and the trace says why", async (t) => {
+  blockOpenAIToolHistory(t);
   const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
   pi.fire("session_start");
   assert.ok(await turn(pi, 1));

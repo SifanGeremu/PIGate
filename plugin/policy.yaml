@@ -26,6 +26,7 @@
   "step_down_cooldown_turns": 3,
   "max_subtasks": 2,
   "est_calls_per_run": 61,
+  "tool_history_block_providers": ["google"],
   "floors": {
     "auth/": "higher",
     "payments/": "higher",

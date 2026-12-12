@@ -95,12 +95,12 @@ test("the table copies run files and names where Best did worse", () => {
   ]).usd;
   assert.notEqual(bestSwitch, lowerOnly);
   assert.ok(bestSwitch > aPrice);
-  assert.match(md, /\| ok \| A \| true \| 100 \|/);
-  assert.match(md, /\| worse \| Best \| false \|/);
+  assert.match(md, /\| ok \| A \| 0 \| true \| 100 \|/);
+  assert.match(md, /\| worse \| Best \| 0 \| false \|/);
   assert.match(md, /worse: Best failed and A passed/);
   assert.match(md, /computed, not paid/);
   assert.match(md, /\| list_price_usd \| actual_usd \|/);
-  assert.ok(md.includes(`| ok | A | true | 100 | 20 | 0 | 0 | ${aPrice} | 0 |`));
+  assert.ok(md.includes(`| ok | A | 0 | true | 100 | 20 | 0 | 0 | ${aPrice} | 0 |`));
   assert.match(md, /Price gap checked .* input 12\.658227848101266x, output 4\.545454545454545x/);
   assert.ok(md.includes(`costlier: Best list-price cost ${bestSwitch} is higher than A ${aPrice}`));
   assert.doesNotMatch(md, /list-price cost 0\.2/);
@@ -116,9 +116,9 @@ test("a missing held-out id, an extra id, or a missing trace is refused", () => 
   mkdirSync(join(missing, "runs", "A", "absent"), { recursive: true });
   writeFileSync(join(missing, "runs", "A", "absent", "not-run.json"), JSON.stringify({ status: "not run: rate limit" }));
   const md = renderResults(missing); // a missing run is shown as not run, with the reason from its marker, never as a result
-  assert.match(md, /\| absent \| A \| not run: rate limit \| - \|/);
-  assert.match(md, /\| absent \| B \| not run: no run file \| - \|/);
-  assert.match(md, /\| absent \| Best \| not run: no run file \| - \|/);
+  assert.match(md, /\| absent \| A \| 0 \| not run: rate limit \| - \|/);
+  assert.match(md, /\| absent \| B \| 0 \| not run: no run file \| - \|/);
+  assert.match(md, /\| absent \| Best \| 0 \| not run: no run file \| - \|/);
   assert.match(md, /A was not run on 1 id/);
 
   const extra = mkdtempSync(join(tmpdir(), "pigate-results-"));

@@ -1,0 +1,3 @@
+{"event":"assistant","n":1,"provider":"nvidia","model":"nvidia/nemotron-3-ultra-550b-a55b","stopReason":"toolUse","errorMessage":null,"toolCalls":1,"usage":{"input":34624,"output":48,"cacheRead":0,"cacheWrite":0,"reasoning":21,"totalTokens":34672,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0,"totalFromProvider":false}}}
+{"event":"forced_switch","to":"openai/gpt-6.2-sol","ok":true}
+{"event":"assistant","n":2,"provider":"openai","model":"gpt-6.2-sol","stopReason":"stop","errorMessage":null,"toolCalls":0,"usage":{"input":3,"output":5,"cacheRead":0,"cacheWrite":34256,"reasoning":0,"totalTokens":34264,"cost":{"input":0.000006,"output":0.00005,"cacheRead":0,"cacheWrite":0.08564,"total":0.085696,"totalFromProvider":false}}}

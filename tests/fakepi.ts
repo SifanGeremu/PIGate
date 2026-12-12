@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pigate from "../plugin/src/pi/extension.ts";
@@ -53,3 +53,20 @@ export const CALL = {
   message: { role: "assistant", content: [{ type: "toolCall", id: "c1", name: "bash", arguments: {} }], stopReason: "toolUse" },
 };
 export const FAILED = { type: "message", id: "a2", message: { role: "assistant", content: [], stopReason: "error" } };
+
+/**
+ * Tests only. The checked-in policy blocks tool-history switches to Google, not OpenAI (see the smoke in
+ * evidence/smoke-openai/). Tests of the guard itself need it to bite on the OpenAI higher model, so this
+ * points PIGATE_POLICY_PATH at a copy that lists openai, and puts it back after the test.
+ */
+export function blockOpenAIToolHistory(t: { after: (fn: () => void) => void }) {
+  const dir = mkdtempSync(join(tmpdir(), "pigate-policy-"));
+  const file = join(dir, "policy.yaml");
+  writeFileSync(file, readFileSync("plugin/policy.yaml", "utf8").replace('"tool_history_block_providers": ["google"]', '"tool_history_block_providers": ["openai"]'));
+  const before = process.env.PIGATE_POLICY_PATH;
+  process.env.PIGATE_POLICY_PATH = file;
+  t.after(() => {
+    if (before === undefined) delete process.env.PIGATE_POLICY_PATH;
+    else process.env.PIGATE_POLICY_PATH = before;
+  });
+}

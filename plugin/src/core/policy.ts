@@ -19,6 +19,7 @@ export interface Policy {
   stepDownCooldownTurns: number;
   maxSubtasks: number;
   estCallsPerRun: number;
+  toolHistoryBlockProviders: string[];
   floors: Record<string, Tier>;
   floorsValid: boolean;
   rules: string[];
@@ -38,6 +39,7 @@ interface PolicyFile {
   step_down_cooldown_turns: number;
   max_subtasks: number;
   est_calls_per_run: number;
+  tool_history_block_providers: string[];
   floors: Record<string, Tier>;
   rules: string[];
 }
@@ -70,6 +72,7 @@ export function policyFromFile(raw: PolicyFile, sourcePath: string): Policy {
     stepDownCooldownTurns: raw.step_down_cooldown_turns,
     maxSubtasks: raw.max_subtasks,
     estCallsPerRun: raw.est_calls_per_run,
+    toolHistoryBlockProviders: raw.tool_history_block_providers ?? [],
     floors,
     floorsValid: floorsAreValid(floors),
     rules: raw.rules,
@@ -83,6 +86,7 @@ export function loadPolicy(path = defaultPolicyPath()): Policy {
 }
 
 export function defaultPolicyPath(): string {
+  if (process.env.PIGATE_POLICY_PATH) return process.env.PIGATE_POLICY_PATH; // tests only
   return join(dirname(fileURLToPath(import.meta.url)), "../../policy.yaml");
 }
 

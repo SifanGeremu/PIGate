@@ -121,15 +121,22 @@ function stepUpPays(policy: Policy, suggestion: Suggestion, stayUsd: number, swi
  * A throw stays on the current model. A broken floor steps up to higher.
  */
 export function decide(session: Session, options: DecideOptions = {}): Decision {
-  return guardSwitch(session, decideCore(session, options));
+  let blocks: string[] = [];
+  try {
+    blocks = (options.policy ?? loadPolicy()).toolHistoryBlockProviders;
+  } catch {
+    // decideCore reports the unreadable policy and stays. No block list means no tool-history block.
+  }
+  return guardSwitch(session, decideCore(session, options), blocks);
 }
 
 /**
  * Why a switch must not happen, or null.
- * Gemini answers 400 to a tool call it did not sign, and Pi does not add a signature.
- * So a step up to another provider waits for a fresh context (a sub-task).
+ * A step up to a provider in policy.tool_history_block_providers (Gemini answers 400 to a tool call it did
+ * not sign) waits for a fresh context (a sub-task). OpenAI is not listed: the 12 Dec 2026 smoke
+ * (evidence/smoke-openai/) showed gpt-6.2-sol accepts Nemotron's tool call and result.
  */
-function blockedSwitch(session: Session, decision: Decision): { ruleId: string; reason: string } | null {
+function blockedSwitch(session: Session, decision: Decision, blockProviders: string[]): { ruleId: string; reason: string } | null {
   if (session.failedTargets.includes(modelKey(decision.model))) {
     return {
       ruleId: "no-switch-target-failing",
@@ -140,7 +147,8 @@ function blockedSwitch(session: Session, decision: Decision): { ruleId: string; 
     session.toolCallsInHistory &&
     decision.model.tier === "higher" &&
     session.current.tier === "lower" &&
-    decision.model.provider !== session.current.provider
+    decision.model.provider !== session.current.provider &&
+    blockProviders.includes(decision.model.provider)
   ) {
     return {
       ruleId: "no-switch-tool-history",
@@ -151,9 +159,9 @@ function blockedSwitch(session: Session, decision: Decision): { ruleId: string; 
 }
 
 /** Runs on every decision, whichever rule asked for the switch. Going back after an error is exempt. */
-function guardSwitch(session: Session, decision: Decision): Decision {
+function guardSwitch(session: Session, decision: Decision, blockProviders: string[]): Decision {
   if (decision.action !== "switch" || decision.ruleId === "switch-back-on-error") return decision;
-  const blocked = blockedSwitch(session, decision);
+  const blocked = blockedSwitch(session, decision, blockProviders);
   if (!blocked) return decision;
   return {
     ...decision,

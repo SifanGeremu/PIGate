@@ -9,6 +9,8 @@ import { modelKey } from "../plugin/src/core/types.ts";
 import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 
 const policy = loadPolicy();
+// The checked-in policy blocks tool-history step ups to google only. These guard tests need it to bite on OpenAI.
+const blocked = { ...policy, toolHistoryBlockProviders: ["openai"] };
 
 test("the checked-in policy is valid and versioned", () => {
   assert.equal(policy.version, 5);
@@ -309,14 +311,20 @@ test("with tool calls in the history, every step up to the other provider is ref
     { name: "latency", was: "step-up-latency", over: { lastLatencyMs: 30_000 }, engine: stub(LOWER_MODEL, 0.2) },
   ];
   for (const { name, was, over, engine } of cases) {
-    const decision = decide(session({ ...history, ...over }), { engine, policy });
+    const decision = decide(session({ ...history, ...over }), { engine, policy: blocked });
     assert.equal(decision.ruleId, "no-switch-tool-history", name);
     assert.equal(decision.wasRule, was, name);
     assert.equal(decision.action, "stay", name);
     assert.equal(decision.model.tier, "lower", name);
   }
-  const first = decide(session({ ...history, toolCallsInHistory: false, paths: ["payments/charge.ts"] }), { engine: stub(LOWER_MODEL), policy });
+  const first = decide(session({ ...history, toolCallsInHistory: false, paths: ["payments/charge.ts"] }), { engine: stub(LOWER_MODEL), policy: blocked });
   assert.equal(first.ruleId, "step-up-floor", "no tool calls yet, so the floor can still step up");
+});
+
+test("the checked-in policy does not block a step up to OpenAI after tool calls (smoke evidence)", () => {
+  const decision = decide(session({ toolCallsInHistory: true, prefixTokens: 33_000 }), { engine: stub(HIGHER_MODEL, 0.95), policy });
+  assert.equal(decision.ruleId, "step-up-engine");
+  assert.equal(decision.action, "switch");
 });
 
 test("tool calls in the history do not block stepping down", () => {
@@ -345,10 +353,10 @@ test("the tuning engine only runs with PIGATE_TUNING=1, then forces a step up af
   const saved = process.env.PIGATE_TUNING;
   try {
     delete process.env.PIGATE_TUNING;
-    assert.equal(decide(session({ toolCallsInHistory: true }), { engine: tuningForceStepUpEngine, policy }).ruleId, "stay-on-error");
+    assert.equal(decide(session({ toolCallsInHistory: true }), { engine: tuningForceStepUpEngine, policy: blocked }).ruleId, "stay-on-error");
     process.env.PIGATE_TUNING = "1";
-    assert.equal(decide(session(), { engine: tuningForceStepUpEngine, policy }).ruleId, "no-switch-same", "lower before any tool call");
-    const forced = decide(session({ toolCallsInHistory: true }), { engine: tuningForceStepUpEngine, policy });
+    assert.equal(decide(session(), { engine: tuningForceStepUpEngine, policy: blocked }).ruleId, "no-switch-same", "lower before any tool call");
+    const forced = decide(session({ toolCallsInHistory: true }), { engine: tuningForceStepUpEngine, policy: blocked });
     assert.equal(forced.ruleId, "no-switch-tool-history");
     assert.equal(forced.wasRule, "step-up-engine");
   } finally {

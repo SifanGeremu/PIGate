@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CALL, FAILED, USER, fakePi } from "./fakepi.ts";
+import { CALL, FAILED, USER, fakePi, blockOpenAIToolHistory } from "./fakepi.ts";
 
 const GEMINI = "gpt-6.2-sol";
 const ERROR = "400 Function call is missing a thought_signature";
@@ -56,7 +56,8 @@ test("a failed call does not mark the cache warm", async () => {
   assert.equal(pi.traces()[1].cache, "cold");
 });
 
-test("the plugin does not edit Pi's request, and has no signature code", async () => {
+test("the plugin does not edit Pi's request, and has no signature code", async (t) => {
+  blockOpenAIToolHistory(t);
   const pi = fakePi();
   pi.fire("session_start");
   pi.ctx.entries = [USER, CALL];
@@ -67,7 +68,8 @@ test("the plugin does not edit Pi's request, and has no signature code", async (
   for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /skip_thought|thoughtSignature|thought_signature/i, file);
 });
 
-test("the adapter reads tool calls from the session and refuses the step up", async () => {
+test("the adapter reads tool calls from the session and refuses the step up", async (t) => {
+  blockOpenAIToolHistory(t);
   const pi = fakePi();
   pi.fire("session_start");
   pi.ctx.entries = [USER, CALL];

@@ -1,19 +1,19 @@
 # Routing policy
 
-Version **4**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
+Version **5**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
 
 ## Models
 
-Two models, two providers.
+Two models, two providers (OpenAI and Nemotron). Policy v4 and earlier used Gemini 4 Hydrogen as the higher tier; it was dropped because its free quota is 20 requests a day. See `MODEL_POOL.md`.
 
 | Tier | Who answers | Provider | Model id |
 | --- | --- | --- | --- |
-| Higher | Config A, and Best when a rule below says so | Google AI Studio, direct | `gemini-4-hydrogen` |
+| Higher | Config A, and Best when a rule below says so | OpenAI API, direct | `gpt-6.2-sol` |
 | Lower | Config B, and Best at the start of a task | OpenRouter free route, or NVIDIA's own API (see below) | `nvidia/nemotron-3-ultra-550b-a55b:free` or `nvidia/nemotron-3-ultra-550b-a55b` |
 
-Reference prices were checked by hand on **2026-12-12**. Higher is $1.50 in and $7.50 out per million tokens. Lower has no single list price. The router uses the lowest listed OpenRouter provider row: $0.158 in and $2.20 out. That is 9.493670886075948× on input and 3.4090909090909087× on output. The free route's invoice is $0. The router prices decisions with that row, and records actual spend as $0.
+Reference prices were checked on **2026-12-12**. Higher (`gpt-6.2-sol`, OpenAI's pricing page, standard) is $2.00 in, $0.10 cached in and $10.00 out per million tokens. Lower has no single list price. The router uses the lowest listed OpenRouter provider row: $0.158 in, $0.08 cache read and $2.20 out. That is 12.658227848101266× on input and 4.545454545454545× on output (needs 3× on both). The Nemotron routes cost $0 here. OpenAI is paid, and its response has token counts, not dollars, so `actual_usd` for OpenAI calls is the provider-reported tokens at list price.
 
-Cache read is $0.075 (higher) and $0.08 (lower) per million. Cache-write premium is $0 for both. A cold prefix is billed at the input price.
+Cache-write premium is $0.50 per million for the higher tier (OpenAI's 30-minute write is $2.50, so $0.50 on top of input) and $0 for the lower tier. A cold prefix on the higher tier is billed at input plus that premium.
 
 ## What each configuration does
 
@@ -34,7 +34,8 @@ There is a third engine, `tuning-force-step-up`, for smoke runs on tuning tasks 
 - Latency target: **20 seconds** for the previous model call, measured by the plugin's own clock. `latency_target_ms`
 - A switch estimate assumes **512** output tokens. The trace then stores the real usage. `expected_output_tokens`
 - At most **2** sub-tasks per session. `max_subtasks`
-- **Run setting, not a policy rule:** `PIGATE_GEMINI_RPM` (the run scripts set 4). The plugin waits so Gemini requests are at least 15 seconds apart. Google's free tier answered a 429 with a limit of 5 requests a minute per model per project (12 Dec 2026). The wait changes no request.
+- Providers where a step up after tool calls is refused (a sub-task is used instead): **google**. `tool_history_block_providers`
+- **Run setting, not a policy rule:** `PIGATE_NEMOTRON_RPM` (the run scripts set 12). The plugin waits so Nemotron calls (B and Best, either route) start at least 5 seconds apart. 12 a minute is our choice, not a published limit. The wait changes no request and is left out of the call latency the policy sees. OpenAI calls are not paced.
 
 ## Floors
 
@@ -66,9 +67,11 @@ Otherwise Best stays. A switch that fails the budget and the ratio is `rule_id: 
 
 ## Tool calls in the history
 
-Best does not step up to another provider in the main session once the history has a tool call or a tool result. `rule_id: no-switch-tool-history`
+Best does not step up to a provider listed in `tool_history_block_providers` (policy.yaml; currently `google`) in the main session once the history has a tool call or a tool result. `rule_id: no-switch-tool-history`
 
-This applies to every step-up rule above, floors and provider failures included. The reason is Google's 400, "Function call is missing a thought_signature": Gemini rejects a tool call it did not sign, and the plugin does not edit Pi's request to add a signature. Before the first tool call there is nothing to reject, so a step up on the first call is allowed. After that, the way to the higher model is a sub-task: a fresh context that starts from a written hand-off.
+This applies to every step-up rule above, floors and provider failures included, for a listed provider. The reason is Google's 400, "Function call is missing a thought_signature": Gemini rejects a tool call it did not sign, and the plugin does not edit Pi's request to add a signature. Before the first tool call there is nothing to reject, so a step up on the first call is allowed. After that, the way to the higher model is a sub-task: a fresh context that starts from a written hand-off.
+
+**OpenAI is not listed.** The smoke on 12 Dec 2026 (`evidence/smoke-openai/`) sent Nemotron's tool call and its result to `gpt-6.2-sol` in Pi 1.9.1 and got a normal answer, so the main session may step up to OpenAI after tool calls. The first call after such a switch is billed as a cold prefix with the write premium (the smoke's call 2 reported 34256 cache-write tokens). Gemini is no longer in the pool; the entry stays as a guard.
 
 Going back to the previous model after an error, and stepping down, are not blocked by this rule.
 
@@ -129,7 +132,7 @@ These do not change the model inside the failed request. The next call does. The
 | 429 | Back off (250ms, then 500ms), then the next key of that provider, then fail over to the other route. |
 | 503 | Two retries (200ms, then 400ms), then the next key, then fail over to the other route. |
 
-Gemini limits are per Google project, so extra keys in one project share one quota. Extra OpenRouter keys may not raise the free-tier cap.
+Extra OpenRouter keys may not raise the free-tier cap.
 
 ## First call after a switch fails
 
