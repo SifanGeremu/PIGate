@@ -1,6 +1,6 @@
 # Pi routing plugin
 
-Routes each Pi model turn between Nemotron 3 Ultra (lower tier) and Gemini 4 Hydrogen (higher tier). Nemotron can be reached through OpenRouter (`:free`) or NVIDIA's own API; moving between those two is a logged `provider-failover`, not a model switch. Engines advise. Policy decides. Pi runs only in Docker.
+Routes each Pi model turn between Nemotron 3 Ultra (lower tier) and OpenAI `gpt-6.2-sol` (higher tier; Gemini 4 Hydrogen until policy v4, dropped for its 20-a-day free quota, see `MODEL_POOL.md`). Nemotron can be reached through OpenRouter (`:free`) or NVIDIA's own API; moving between those two is a logged `provider-failover`, not a model switch. Engines advise. Policy decides. Pi runs only in Docker.
 
 ## Versions
 
@@ -11,7 +11,7 @@ Routes each Pi model turn between Nemotron 3 Ultra (lower tier) and Gemini 4 Hyd
 | Harbor | **0.28.0** (release checked 11 Dec 2026) |
 | Harbor agent | built-in `pi` (`harbor.agents.installed.pi`). Not forked. |
 
-Prices checked by hand **12 Dec 2026**: Gemini 4 Hydrogen $1.50 / $7.50, cache read $0.075, cache write $0. Nemotron 3 Ultra has no single list price. The estimator uses the lowest listed OpenRouter provider row, $0.158 / $2.20, cache read $0.08. The route we call is the `:free` id. Actual spend is $0.
+Prices checked **12 Dec 2026**: `gpt-6.2-sol` $2.00 / $10.00, cache read $0.10, cache write premium $0.50 (OpenAI's pricing page). Nemotron 3 Ultra has no single list price. The estimator uses the lowest listed OpenRouter provider row, $0.158 / $2.20, cache read $0.08. The route we call is the `:free` id. Actual spend is $0 on Nemotron; for OpenAI it is the provider-reported tokens at list price.
 
 ## Install the plugin into the pinned Pi
 
@@ -39,7 +39,7 @@ Harbor is called once per id:
 harbor run -d swe-rebench/swe-rebench-leaderboard -a pi --ak version=1.9.1 -m <model> -i swe-rebench/<task-id>
 ```
 
-A uses `google/gemini-4-hydrogen`. B and Best start on `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`, or on `nvidia/nemotron-3-ultra-550b-a55b` if OpenRouter's free requests for the day are fewer than the estimate (see `POLICY.md`). Best may call `setModel` to Gemini. The plugin is mounted at `/root/.pi/agent/extensions/pigate`. Best traces are mounted at `./traces`; A and B decision logs go to `runs/<config>/<id>/pigate-traces`. Keys come from the environment (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, in `.env`, not in the repo). `npm run check-keys` fails if any key shape is in `runs/` or `traces/`.
+A uses `openai/gpt-6.2-sol`. B and Best start on `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`, or on `nvidia/nemotron-3-ultra-550b-a55b` if OpenRouter's free requests for the day are fewer than the estimate (see `POLICY.md`). Best may call `setModel` to `gpt-6.2-sol`. The plugin is mounted at `/root/.pi/agent/extensions/pigate`. Best traces are mounted at `./traces`; A and B decision logs go to `runs/<config>/<id>/pigate-traces`. Keys come from the environment (`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, in `.env`, not in the repo). `npm run check-keys` fails if any key shape is in `runs/` or `traces/`.
 
 After the three configs:
 

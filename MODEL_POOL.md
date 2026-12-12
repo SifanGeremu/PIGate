@@ -33,4 +33,8 @@ gpt-5.4 was the first choice. It exists on this key and Pi 1.9.1 has it. OpenAI'
 - B: Nemotron 3 Ultra pinned.
 - Best: the router. "Best" is the name of the config, not a claim that it is the best model.
 
-Pi 1.9.1 support: the bundled catalog lists provider `openai`, model `gpt-6.2-sol` with the same prices. Whether tool-call history works after a Nemotron to OpenAI switch is tested in the smoke below.
+Pi 1.9.1 support: the bundled catalog lists provider `openai`, model `gpt-6.2-sol` with the same prices. Tool-call history after a Nemotron to OpenAI switch: tested on 12 Dec 2026 in Pi 1.9.1 in Docker (`evidence/smoke-openai/`, 2 calls: call 1 Nemotron via NVIDIA with one bash tool call, call 2 `gpt-6.2-sol`). Call 2 answered normally. The call after the switch reported 34256 cache-write tokens, 3 uncached input tokens and 5 output tokens, about $0.086 at list price (computed from those tokens).
+
+## Cost estimate before the runs (labelled estimate)
+
+From `scripts/estimate-cost.ts`: earlier Nemotron runs with at least 300K cache-read tokens (5 runs), repriced at `gpt-6.2-sol` list prices: min $0.34, mean $0.85, max $1.20 per run. Five A runs: about $4.25 (mean) and at most about $6.02 (5 x max). Five Best runs: at most the A figure, because some calls stay on free Nemotron. A alone is under the $8 stop line. The run scripts stop everything if OpenAI spend from provider-reported tokens passes $10 (`scripts/spend.ts`). A different model writes different reasoning output and caches differently, so this is a guide, not a bound.
