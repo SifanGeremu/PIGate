@@ -1,5 +1,5 @@
 // Reference prices. Checked by hand on 2026-12-12.
-// Actual invoices on the free routes are $0. Reference spend uses the rates
+// Actual spend on the free routes is $0. Reference spend uses the rates
 // below so a switch has a price. The :free Nemotron route costs $0. That is
 // the invoice, not the gap. Nemotron has no single list price. The gap uses
 // the lowest listed OpenRouter provider row.
@@ -20,19 +20,23 @@ export interface ModelPrice {
   source: string;
 }
 
-// Gemini 4 Hydrogen. Verified 2026-12-12 from the Google launch post, LiteLLM,
-// and Bifrost. The launch-post URL was not recorded. Cache write is $0.
+// OpenAI gpt-6.2-sol, standard processing. Read on 2026-12-12 from OpenAI's own page
+// https://developers.openai.com/api/docs/pricing : input $2.00, cached input $0.10,
+// output $10.00, 30-minute cache write $2.50 (so $0.50 on top of input).
+// The same numbers are in Pi 1.9.1's bundled catalog for provider "openai".
+// Why not gpt-5.4: OpenAI's pricing page does not list it, so its price could not be
+// confirmed there. See MODEL_POOL.md. Gemini 4 Hydrogen was the higher tier until
+// policy v4 and was dropped (free quota 20 requests a day). Old runs say so.
 export const HIGHER: ModelPrice = {
-  provider: "google",
-  id: "gemini-4-hydrogen",
-  referenceId: "gemini-4-hydrogen",
+  provider: "openai",
+  id: "gpt-6.2-sol",
+  referenceId: "gpt-6.2-sol",
   tier: "higher",
-  inputPerMtok: 1.5,
-  outputPerMtok: 7.5,
-  cacheReadPerMtok: 0.075,
-  cacheWritePerMtok: 0,
-  source:
-    "https://models.litellm.ai/models/gemini-4-hydrogen https://www.getmaxim.ai/bifrost/llm-cost-calculator/model/gemini-4-hydrogen",
+  inputPerMtok: 2,
+  outputPerMtok: 10,
+  cacheReadPerMtok: 0.1,
+  cacheWritePerMtok: 0.5,
+  source: "https://developers.openai.com/api/docs/pricing",
 };
 
 // Lowest listed provider, no single list price.
@@ -59,9 +63,17 @@ export const PRICES: Record<"lower" | "higher", ModelPrice> = {
   lower: LOWER,
 };
 
-/** What the provider billed. Free tier and :free routes are $0 in this plugin. */
-export function actualUsd(): 0 {
-  return 0;
+/**
+ * Spend. OpenAI is paid: its response has token counts, not dollars, so this is the
+ * provider-reported tokens at OpenAI's list price. The Nemotron routes are free
+ * credits or free tier here, so they are $0.
+ */
+export function actualUsd(
+  tokens?: { input: number; output: number; cacheRead?: number; cacheWrite?: number },
+  price?: ModelPrice,
+): number {
+  if (!tokens || !price || price.provider !== "openai") return 0;
+  return referenceUsd(tokens, price);
 }
 
 export function referenceUsd(

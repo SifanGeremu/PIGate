@@ -70,7 +70,7 @@ test("a child that ended in a provider error reports it", () => {
 
 test("the child is told the model, provider, high effort, and the spec, and nothing else", () => {
   const args = subtaskArgs(SPEC, HIGHER_MODEL);
-  assert.deepEqual(args.slice(-7), ["--provider", "google", "--model", "gemini-4-hydrogen", "--thinking", "high", SPEC]);
+  assert.deepEqual(args.slice(-7), ["--provider", "openai", "--model", "gpt-6.2-sol", "--thinking", "high", SPEC]);
 });
 
 const FAKE_CHILD = new URL("./fixtures/fake-pi.sh", import.meta.url).pathname;

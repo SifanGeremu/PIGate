@@ -9,7 +9,7 @@ function close(actual: number | null, expected: number) {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 }
 
-test("warm stay on the higher model is cheaper than a cold switch at 33k", () => {
+test("at 33k, staying warm on the higher model costs more than a cold switch down (OpenAI output is the big part)", () => {
   const stay = estimate({
     price: HIGHER,
     model: HIGHER_MODEL,
@@ -26,12 +26,12 @@ test("warm stay on the higher model is cheaper than a cold switch at 33k", () =>
     deltaTokens: 0,
     outputTokens: 512,
   });
-  // stay: 33000/1e6*0.075 + 512/1e6*7.5
-  close(stay.usd, 0.006315);
+  // stay: 33000/1e6*0.1 + 512/1e6*10
+  close(stay.usd, 0.0033 + 0.00512);
   close(stay.cacheWritePremiumUsd, 0);
   // switch: 33000/1e6*0.158 + 512/1e6*2.2
   close(switched.usd, 0.0063404);
-  assert.ok((stay.usd ?? 0) < (switched.usd ?? 0));
+  assert.ok((stay.usd ?? 0) > (switched.usd ?? 0));
 });
 
 test("a cold prefix uses input price plus the write premium, not the cache-read price", () => {
@@ -43,7 +43,7 @@ test("a cold prefix uses input price plus the write premium, not the cache-read 
     deltaTokens: 0,
     outputTokens: 512,
   });
-  close(cold.prefixUsd, 0.0495);
-  close(cold.cacheWritePremiumUsd, 0);
-  close(cold.usd, 0.05334);
+  close(cold.prefixUsd, 0.066); // 33000/1e6*2
+  close(cold.cacheWritePremiumUsd, 0.0165); // 33000/1e6*0.5
+  close(cold.usd, 0.066 + 0.0165 + 0.00512);
 });

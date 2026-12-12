@@ -101,7 +101,7 @@ test("the table copies run files and names where Best did worse", () => {
   assert.match(md, /computed, not paid/);
   assert.match(md, /\| list_price_usd \| actual_usd \|/);
   assert.ok(md.includes(`| ok | A | true | 100 | 20 | 0 | 0 | ${aPrice} | 0 |`));
-  assert.match(md, /Price gap checked .* input 9\.493670886075948x, output 3\.4090909090909087x/);
+  assert.match(md, /Price gap checked .* input 12\.658227848101266x, output 4\.545454545454545x/);
   assert.ok(md.includes(`costlier: Best list-price cost ${bestSwitch} is higher than A ${aPrice}`));
   assert.doesNotMatch(md, /list-price cost 0\.2/);
   assert.doesNotMatch(md, /ok: Best/);

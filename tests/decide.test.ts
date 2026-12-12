@@ -11,7 +11,7 @@ import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 const policy = loadPolicy();
 
 test("the checked-in policy is valid and versioned", () => {
-  assert.equal(policy.version, 4);
+  assert.equal(policy.version, 5);
   assert.equal(policy.estCallsPerRun, 61);
   assert.equal(policy.maxSubtasks, 2);
   assert.equal(policy.floorsValid, true);
@@ -87,7 +87,7 @@ test("compaction prices a stay as cold even if the flag still says warm", () => 
   assert.equal(warm.stay.cache, "warm");
   assert.equal(cold.stay.cache, "cold");
   assert.ok((cold.stay.usd ?? 0) > (warm.stay.usd ?? 0));
-  assert.ok(Math.abs((cold.stay.usd ?? 0) - 0.05334) < 1e-9);
+  assert.ok(Math.abs((cold.stay.usd ?? 0) - (0.066 + 0.0165 + 0.00512)) < 1e-9);
 });
 
 test("one tool failure does not step down off a warm higher model", () => {
@@ -122,7 +122,7 @@ test("step-down waits out the cooldown, then only switches when the cold call is
   assert.equal(down.action, "switch");
   assert.equal(down.switchLosses.length, 3);
   const expensive = decide(
-    session({ ...base, sinceStepUp: 3, prefixTokens: 33_000 }),
+    session({ ...base, sinceStepUp: 3, prefixTokens: 200_000 }),
     { engine: stub(LOWER_MODEL), policy },
   );
   assert.equal(expensive.ruleId, "no-switch-cost");

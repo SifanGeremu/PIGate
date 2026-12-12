@@ -60,7 +60,7 @@ export interface TraceRecord {
   subtask_spec: string | null;
   usage: UsageReport | null;
   outcome: "passed" | "failed" | "unknown" | null;
-  actual_usd: 0;
+  actual_usd: number;
   reference_usd: number | null;
   key_slot: string;
   reason: string;
@@ -69,7 +69,7 @@ export interface TraceRecord {
   prefix_known: boolean;
   /** Provider error text: the one that caused this decision, or the one this call returned. */
   error: string | null;
-  /** The API the call went through: openrouter, nvidia or google. A route change is a failover, not a switch. */
+  /** The API the call went through: openrouter, nvidia or openai. A route change is a failover, not a switch. */
   route: string;
 }
 
@@ -115,7 +115,7 @@ export function assertTrace(record: TraceRecord): void {
   for (const field of TRACE_FIELDS) {
     if (!(field in record)) throw new Error(`trace missing ${field}`);
   }
-  if (record.actual_usd !== 0) throw new Error("actual_usd must be 0");
+  if (typeof record.actual_usd !== "number" || record.actual_usd < 0) throw new Error("actual_usd must be a number >= 0");
 }
 
 export function readTraces(path: string): TraceRecord[] {

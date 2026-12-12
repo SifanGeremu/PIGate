@@ -70,7 +70,9 @@ export default function pigate(pi: PiApi) {
   let subtasksRun = 0;
   let route: Route = "openrouter"; // which API serves Nemotron right now
   let failedRoutes: Route[] = [];
-  const paceGemini = makePacer(Number(process.env.PIGATE_GEMINI_RPM || 0));
+  // Nemotron routes only (B and Best). Same spacing for both configs. The wait is left out of latency.
+  const paceNemotron = makePacer(Number(process.env.PIGATE_NEMOTRON_RPM || 0));
+  let waitedMs = 0;
   const taskId = process.env.PIGATE_TASK_ID || "local";
   const preflight = process.env.PIGATE_ROUTE_PREFLIGHT !== "off"; // tests only
   const piCommand = process.env.PIGATE_PI_COMMAND || undefined; // tests only: a fake Pi for the sub-task
@@ -88,7 +90,7 @@ export default function pigate(pi: PiApi) {
     if (routeOfModel(ctx.model)) return LOWER_MODEL; // either route is the same logical model
     if (provider === HIGHER_MODEL.provider && id === HIGHER_MODEL.id) return HIGHER_MODEL;
     if (provider === LOWER_MODEL.provider && id === LOWER_MODEL.id) return LOWER_MODEL;
-    if (provider && id) return { provider, id, tier: provider === "google" ? "higher" : "lower" };
+    if (provider && id) return { provider, id, tier: provider === "google" || provider === "openai" ? "higher" : "lower" };
     return mode() === "A" ? HIGHER_MODEL : LOWER_MODEL;
   }
 
@@ -281,10 +283,11 @@ export default function pigate(pi: PiApi) {
   });
 
   pi.on("before_provider_request", async (event, ctx) => {
-    // Only waits. Google's free tier allows 5 requests a minute per model; see DESIGN.md.
-    if (ctx.model?.provider === "google") {
-      const waited = await paceGemini();
-      if (waited > 0) console.log(`pace gemini waited_ms=${waited}`);
+    // Only waits, and only on the Nemotron routes. Spacing is PIGATE_NEMOTRON_RPM calls a minute.
+    if (routeOfModel(ctx.model)) {
+      const waited = await paceNemotron();
+      waitedMs = waited;
+      if (waited > 0) console.log(`pace nemotron waited_ms=${waited}`);
     }
     const payload = (event as { payload?: unknown }).payload;
     const open = records.find((record) => record.decision_id === openId);
@@ -342,7 +345,8 @@ export default function pigate(pi: PiApi) {
     const usage = usageFromUnknown(message.usage);
     const record = records.find((item) => item.decision_id === openId);
     if (!record) return;
-    if (callStarted) lastLatencyMs = Date.now() - callStarted;
+    if (callStarted) lastLatencyMs = Math.max(0, Date.now() - callStarted - waitedMs);
+    waitedMs = 0;
     const failedCall = message.stopReason === "error";
     if (failedCall) {
       record.error = (message.errorMessage ?? "provider error").slice(0, 2000);
@@ -355,8 +359,8 @@ export default function pigate(pi: PiApi) {
     }
     if (usage) {
       record.usage = usage;
-      record.actual_usd = actualUsd();
       try {
+        record.actual_usd = actualUsd(usage, priceFor(record.model));
         record.reference_usd = referenceUsd(usage, priceFor(record.model));
         referenceSpendUsd += record.reference_usd;
       } catch {
@@ -414,7 +418,7 @@ export default function pigate(pi: PiApi) {
     record.usage = result.usage;
     record.error = result.error;
     if (result.usage) {
-      record.actual_usd = actualUsd();
+      record.actual_usd = actualUsd(result.usage, priceFor(record.model));
       record.reference_usd = referenceUsd(result.usage, priceFor(record.model));
       referenceSpendUsd += record.reference_usd;
       try {

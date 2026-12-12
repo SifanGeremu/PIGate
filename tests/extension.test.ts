@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { CALL, FAILED, USER, fakePi } from "./fakepi.ts";
 
-const GEMINI = "gemini-4-hydrogen";
+const GEMINI = "gpt-6.2-sol";
 const ERROR = "400 Function call is missing a thought_signature";
 
 async function failedCallAfterSwitch() {

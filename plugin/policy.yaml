@@ -1,14 +1,14 @@
-# policy.yaml version 4
+# policy.yaml version 5
 # JSON plus # comments, which is valid YAML. The loader strips comments and
 # JSON.parse's the rest. It does not accept arbitrary YAML.
 # Human mirror: POLICY.md. Change both in the same commit.
 {
-  "version": 4,
+  "version": 5,
   "engine": "rules",
   "models": {
     "higher": {
-      "provider": "google",
-      "id": "gemini-4-hydrogen",
+      "provider": "openai",
+      "id": "gpt-6.2-sol",
       "tier": "higher"
     },
     "lower": {
