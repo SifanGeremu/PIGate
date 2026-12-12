@@ -26,3 +26,4 @@
 - The sub-task estimate is one cold Gemini call from the spec. A real sub-task makes many calls, so the estimate is a floor.
 - A sub-task is one trace record whose usage is the sum of the child's calls. The receipt counts it as one call. Harbor sees only the parent's tokens, so the token columns that `import-harbor-run.ts` copies from Harbor will not include the child's tokens. The trace and receipt do. The two can disagree on a run with a sub-task.
 - The `escalate` path is tested with a fake child process. It has not been run against the real Pi 1.9.1 child, and the real `--mode json` output was only read from the smoke's `pi.txt`.
+- The Gemini 400 has a documented workaround (Google's `skip_thought_signature_validator` placeholder) that this repo does not use, because it means editing Pi's request. The plugin avoids the case instead. Sources are in `DESIGN.md`.
