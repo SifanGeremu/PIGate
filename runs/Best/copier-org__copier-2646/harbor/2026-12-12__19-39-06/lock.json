@@ -1,0 +1,116 @@
+{
+    "schema_version": 3,
+    "created_at": "2026-12-12T16:39:15.526979Z",
+    "harbor": {
+        "version": "0.28.0",
+        "is_editable": false
+    },
+    "n_concurrent_trials": 4,
+    "retry": {
+        "max_retries": 0,
+        "exclude_exceptions": [
+            "APIResponseValidationError",
+            "AgentAuthenticationError",
+            "AgentSafetyRefusalError",
+            "AgentTimeoutError",
+            "AgentVersionTooOldError",
+            "ApiProviderResourceNotFoundError",
+            "AuthenticationError",
+            "BadRequestError",
+            "BudgetExceededError",
+            "CancelledError",
+            "ContentPolicyViolationError",
+            "ContextLengthExceededError",
+            "ContextWindowExceededError",
+            "DspyImportError",
+            "MissingExtraError",
+            "ModelNotFoundError",
+            "NonZeroAgentExitCodeError",
+            "NotFoundError",
+            "OutputLengthExceededError",
+            "OutputTokenExceededError",
+            "PermissionDeniedError",
+            "RegradeError",
+            "RewardFileEmptyError",
+            "RewardFileNotFoundError",
+            "ServiceOperationsUnsupportedError",
+            "UnprocessableEntityError",
+            "UnsupportedModelParametersError",
+            "UnsupportedParamsError",
+            "VercelScopeError",
+            "VerifierOutputParseError",
+            "VerifierTimeoutError"
+        ],
+        "wait_multiplier": 1.0,
+        "min_wait_sec": 1.0,
+        "max_wait_sec": 60.0
+    },
+    "trials": [
+        {
+            "schema_version": 2,
+            "task": {
+                "name": "swe-rebench/copier-org__copier-2646",
+                "type": "package",
+                "digest": "sha256:dd5a7d3a1c330c52a906bc1e7567bf0e3853dd35dc8b2b4069f33381155af2b5",
+                "source": "swe-rebench/swe-rebench-leaderboard"
+            },
+            "install_only": false,
+            "timeout_multiplier": 1.0,
+            "agent_setup_timeout_multiplier": 3.0,
+            "agent": {
+                "name": "pi",
+                "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+                "skip_model_parsing": false,
+                "skills": [],
+                "resume_trajectory": false,
+                "extra_allowed_hosts": [],
+                "kwargs": {
+                    "version": "1.9.1"
+                },
+                "env": {
+                    "PIGATE_MODE": "Best",
+                    "PIGATE_TASK_ID": "copier-org__copier-2646",
+                    "PIGATE_TRACE_DIR": "/traces",
+                    "PIGATE_ENGINE": "rules",
+                    "PIGATE_NEMOTRON_RPM": "12",
+                    "OPENAI_API_KEY": "${OPENAI_API_KEY}",
+                    "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+                    "NVIDIA_API_KEY": "${NVIDIA_API_KEY}"
+                },
+                "mcp_servers": []
+            },
+            "bridge_inputs": {},
+            "skills": [],
+            "environment": {
+                "type": "docker",
+                "force_build": false,
+                "delete": true,
+                "stream": false,
+                "record": false,
+                "cpu_enforcement_policy": "auto",
+                "memory_enforcement_policy": "auto",
+                "mounts": [
+                    {
+                        "type": "bind",
+                        "source": "/home/sifan/PIGate/plugin",
+                        "target": "/root/.pi/agent/extensions/pigate"
+                    },
+                    {
+                        "type": "bind",
+                        "source": "/home/sifan/PIGate/traces",
+                        "target": "/traces"
+                    }
+                ],
+                "extra_docker_compose": [],
+                "kwargs": {},
+                "extra_allowed_hosts": []
+            },
+            "verifier": {
+                "disable": false,
+                "environment_mode": "shared"
+            },
+            "artifacts": [],
+            "override_error_policy": {}
+        }
+    ]
+}

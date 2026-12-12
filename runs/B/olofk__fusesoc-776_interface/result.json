@@ -1,12 +1,12 @@
 {
   "task_id": "olofk__fusesoc-776_interface",
   "config": "B",
-  "passed": false,
-  "input_tokens": 18648,
-  "output_tokens": 607,
-  "cache_read_tokens": 17536,
+  "passed": true,
+  "input_tokens": 52267,
+  "output_tokens": 3788,
+  "cache_read_tokens": 184128,
   "cache_write_tokens": 0,
   "actual_usd": 0,
-  "reference_usd": 0.005684664000000001,
+  "reference_usd": 0.031322026,
   "receipt": null
 }

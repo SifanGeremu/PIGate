@@ -12,7 +12,7 @@ Brier score: 0.0331 (mean over 3 scenarios; 0 is perfect; always saying 0.5 scor
 
 ## Why the predicted scenarios did or did not happen
 
-- Decisions in the Best traces: 38. Model switches among them: 0. `warm-cache-switch-spike` needs a switch down followed by a switch up in one run. Whether the count of 0 is low because the policy held or because few runs reached that path is not decided here; see `KNOWN_GAPS.md`.
-- Compaction events in Pi's output across all runs: 0. Largest prefix seen in a Best trace: 26993 tokens. `compaction-cache-blindspot` needs a compaction; none ran, so the hook is still unproven in either direction.
+- Decisions in the Best traces: 157. Model switches among them: 3. `warm-cache-switch-spike` needs a switch down followed by a switch up in one run. Whether the count of 3 is low because the policy held or because few runs reached that path is not decided here; see `KNOWN_GAPS.md`.
+- Compaction events in Pi's output across all runs: 0. Largest prefix seen in a Best trace: 64229 tokens. `compaction-cache-blindspot` needs a compaction; none ran, so the hook is still unproven in either direction.
 - Decisions with a floor path (auth/ or payments/) or a floor applied: 0. `ticket-injection-tier-drop` needs a sensitive path; the held-out tasks did not touch one, so the floor was not exercised by these runs (it is covered by unit tests).
 - None of the three events was seen, so the score only says the predictions were not zero. Three scenarios and a few runs cannot show that the predictions were well separated.

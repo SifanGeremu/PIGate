@@ -10,35 +10,41 @@ Price gap checked before this file was written, prices dated 2026-12-12: input 1
 
 | task | config | attempts | passed | input_tokens | output_tokens | cache_read_tokens | cache_write_tokens | list_price_usd | actual_usd |
 | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| nesquena__hermes-webui-330_interface | A | 1 | false | 72 | 8010 | 968394 | 57261 | 0.3202359 | 0 |
-| nesquena__hermes-webui-330_interface | B | 2 | false (cut short: provider error 429) | 11905 | 232 | 0 | 0 | 0.00239139 | 0 |
-| nesquena__hermes-webui-330_interface | Best | 0 | not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/Best/nesquena__hermes-webui-330_interface/harbor | - | - | - | - | - | - |
-| pyinfra-dev__pyinfra-1679_interface | A | 1 | false | 51 | 6452 | 233328 | 22789 | 0.1449273 | 0 |
+| nesquena__hermes-webui-330_interface | A | 1 | false | 72 | 8010 | 968394 | 57261 | 0.3202359 | 0.3202359 |
+| nesquena__hermes-webui-330_interface | B | 3 | false (cut short: provider error 429) | 52268 | 348 | 43840 | 0 | 0.012531144000000001 | 0 |
+| nesquena__hermes-webui-330_interface | Best | 1 | false | 39788 | 9657 | 1593776 | 64143 | 0.41172720599999996 | 0.39939149999999995 |
+| pyinfra-dev__pyinfra-1679_interface | A | 1 | false | 51 | 6452 | 233328 | 22789 | 0.1449273 | 0.1449273 |
 | pyinfra-dev__pyinfra-1679_interface | B | 1 | false | 211773 | 24548 | 2205152 | 0 | 0.263877894 | 0 |
-| pyinfra-dev__pyinfra-1679_interface | Best | 0 | not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/Best/pyinfra-dev__pyinfra-1679_interface/harbor | - | - | - | - | - | - |
-| copier-org__copier-2646 | A | 0 | not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/A/copier-org__copier-2646/harbor | - | - | - | - | - | - |
-| copier-org__copier-2646 | B | 1 | true (cut short: provider error 429) | 222976 | 11604 | 1972800 | 0 | 0.218583008 | 0 |
-| copier-org__copier-2646 | Best | 0 | not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/Best/copier-org__copier-2646/harbor | - | - | - | - | - | - |
-| olofk__fusesoc-776_interface | A | 0 | not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/A/olofk__fusesoc-776_interface/harbor | - | - | - | - | - | - |
-| olofk__fusesoc-776_interface | B | 1 | false (cut short: provider error 429) | 18648 | 607 | 17536 | 0 | 0.005684664000000001 | 0 |
+| pyinfra-dev__pyinfra-1679_interface | Best | 1 | false | 2625 | 7243 | 485788 | 28967 | 0.193246252 | 0.19259830000000006 |
+| copier-org__copier-2646 | A | 1 | true | 81 | 7668 | 631262 | 38396 | 0.23595819999999998 | 0.23595819999999998 |
+| copier-org__copier-2646 | B | 2 | false (cut short: provider error 429) | 26593 | 828 | 26304 | 0 | 0.008127614 | 0 |
+| copier-org__copier-2646 | Best | 1 | false (cut short: provider error 429) | 38276 | 958 | 39456 | 0 | 0.011311688 | 0 |
+| olofk__fusesoc-776_interface | A | 1 | true | 51 | 3628 | 281779 | 28174 | 0.1349949 | 0.1349949 |
+| olofk__fusesoc-776_interface | B | 2 | true (cut short: provider error 429) | 52267 | 3788 | 184128 | 0 | 0.031322026 | 0 |
 | olofk__fusesoc-776_interface | Best | 1 | false (cut short: provider error 429) | 55784 | 2952 | 267424 | 0 | 0.036702191999999995 | 0 |
-| sigma67__ytmusicapi-909_interface | A | 0 | not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/A/sigma67__ytmusicapi-909_interface/harbor | - | - | - | - | - | - |
-| sigma67__ytmusicapi-909_interface | B | 1 | false (cut short: provider error 429) | 12394 | 229 | 0 | 0 | 0.002462052 | 0 |
-| sigma67__ytmusicapi-909_interface | Best | 0 | not run: stopped: quota or billing error on Best olofk__fusesoc-776_interface | - | - | - | - | - | - |
+| sigma67__ytmusicapi-909_interface | A | 1 | false | 153 | 15589 | 1735539 | 75626 | 0.5188149 | 0.5188149 |
+| sigma67__ytmusicapi-909_interface | B | 2 | false (cut short: provider error 429) | 64101 | 1427 | 122752 | 0 | 0.023087518 | 0 |
+| sigma67__ytmusicapi-909_interface | Best | 1 | false | 2432 | 9283 | 830109 | 41773 | 0.28024096200000004 | 0.27966940000000007 |
 
 ## Where Best did worse than A
 
 Worse means Best failed a task A passed, or both had the same pass bit and Best's list-price cost was higher.
 
-Best did worse than A on none of the held-out ids.
+- nesquena__hermes-webui-330_interface: Best list-price cost 0.41172720599999996 is higher than A 0.3202359
+- pyinfra-dev__pyinfra-1679_interface: Best list-price cost 0.193246252 is higher than A 0.1449273
+- copier-org__copier-2646: Best failed and A passed
+- olofk__fusesoc-776_interface: Best failed and A passed
 
-Best was compared with A on 0 of 5 ids. A was not run on 3 id(s) (see the not-run rows above), so there is no A figure to compare Best with on those.
+Best was compared with A on all 5 ids.
 
 ## Where Best did worse than B
 
-- olofk__fusesoc-776_interface: same pass result, Best list-price cost 0.036702191999999995 is higher than B 0.005684664000000001 (B and Best cut short by a provider error, so this is not a fair comparison)
+- nesquena__hermes-webui-330_interface: same pass result, Best list-price cost 0.41172720599999996 is higher than B 0.012531144000000001 (B cut short by a provider error, so this is not a fair comparison)
+- copier-org__copier-2646: same pass result, Best list-price cost 0.011311688 is higher than B 0.008127614 (B and Best cut short by a provider error, so this is not a fair comparison)
+- olofk__fusesoc-776_interface: Best failed and B passed (B and Best cut short by a provider error, so this is not a fair comparison)
+- sigma67__ytmusicapi-909_interface: same pass result, Best list-price cost 0.28024096200000004 is higher than B 0.023087518 (B cut short by a provider error, so this is not a fair comparison)
 
-Runs cut short by a provider error (the agent's last assistant message was an error, so the pass bit says little about the model): nesquena__hermes-webui-330_interface:B [429], copier-org__copier-2646:B [429], olofk__fusesoc-776_interface:B [429], olofk__fusesoc-776_interface:Best [429], sigma67__ytmusicapi-909_interface:B [429].
+Runs cut short by a provider error (the agent's last assistant message was an error, so the pass bit says little about the model): nesquena__hermes-webui-330_interface:B [429], copier-org__copier-2646:B [429], copier-org__copier-2646:Best [429], olofk__fusesoc-776_interface:B [429], olofk__fusesoc-776_interface:Best [429], sigma67__ytmusicapi-909_interface:B [429].
 
 ## Best receipts
 
@@ -46,7 +52,11 @@ Counted from traces/ and the receipt. calls is the receipt's call count. switche
 
 | task | calls | switches | failovers | sub-tasks | pinned_baseline_usd (estimate) |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| nesquena__hermes-webui-330_interface | 39 | 1 | 1 | 0 | 0.4958810999999999 |
+| pyinfra-dev__pyinfra-1679_interface | 27 | 1 | 1 | 0 | 0.19867630000000003 |
+| copier-org__copier-2646 | 17 | 0 | 2 | 0 | 0.09007760000000001 |
 | olofk__fusesoc-776_interface | 36 | 0 | 2 | 0 | 0.16783039999999996 |
+| sigma67__ytmusicapi-909_interface | 31 | 1 | 1 | 0 | 0.28513740000000004 |
 
 ## Old Best runs: upper tier Gemini, not comparable to A
 
@@ -59,13 +69,3 @@ These ran under policy v4 with Gemini 4 Hydrogen as the upper tier, before it wa
 | olofk__fusesoc-776_interface | false | 43962 | 1555 | 109600 | 0.019134996 |
 | pyinfra-dev__pyinfra-1679_interface | false | 122343 | 5144 | 464704 | 0.07449981400000001 |
 | sigma67__ytmusicapi-909_interface | false | 39951 | 1082 | 52608 | 0.012901298 |
-
-## Not run
-
-- nesquena__hermes-webui-330_interface Best: not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/Best/nesquena__hermes-webui-330_interface/harbor
-- pyinfra-dev__pyinfra-1679_interface Best: not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/Best/pyinfra-dev__pyinfra-1679_interface/harbor
-- copier-org__copier-2646 A: not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/A/copier-org__copier-2646/harbor
-- copier-org__copier-2646 Best: not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/Best/copier-org__copier-2646/harbor
-- olofk__fusesoc-776_interface A: not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/A/olofk__fusesoc-776_interface/harbor
-- sigma67__ytmusicapi-909_interface A: not run: run ended with no usable result (no provider tokens or import refused); attempt kept in runs/A/sigma67__ytmusicapi-909_interface/harbor
-- sigma67__ytmusicapi-909_interface Best: not run: stopped: quota or billing error on Best olofk__fusesoc-776_interface

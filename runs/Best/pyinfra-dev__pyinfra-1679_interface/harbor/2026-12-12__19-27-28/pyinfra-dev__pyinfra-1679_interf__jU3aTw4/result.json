@@ -1,0 +1,166 @@
+{
+    "schema_version": 1,
+    "id": "64e2912c-807e-40c9-b2ca-bec7b62e1088",
+    "task_name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+    "trial_name": "pyinfra-dev__pyinfra-1679_interf__jU3aTw4",
+    "trial_uri": "file:///home/sifan/PIGate/runs/Best/pyinfra-dev__pyinfra-1679_interface/harbor/2026-12-12__19-27-28/pyinfra-dev__pyinfra-1679_interf__jU3aTw4",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "pyinfra-dev__pyinfra-1679_interface",
+        "ref": "sha256:dca297528ebd09ef6ba00a5215a28dcc3d4721c93406a7d558ac5e58deefbe98"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "2a4a48d37133860ecbd3d6c907d526b0f308b73a72bfee561407ba170ecf6241",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/pyinfra-dev__pyinfra-1679_interface",
+            "ref": "sha256:dca297528ebd09ef6ba00a5215a28dcc3d4721c93406a7d558ac5e58deefbe98",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "pyinfra-dev__pyinfra-1679_interf__jU3aTw4",
+        "trials_dir": "runs/Best/pyinfra-dev__pyinfra-1679_interface/harbor/2026-12-12__19-27-28",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.9.1"
+            },
+            "env": {
+                "PIGATE_MODE": "Best",
+                "PIGATE_TASK_ID": "pyinfra-dev__pyinfra-1679_interface",
+                "PIGATE_TRACE_DIR": "/traces",
+                "PIGATE_ENGINE": "rules",
+                "PIGATE_NEMOTRON_RPM": "12",
+                "OPENAI_API_KEY": "${OPENAI_API_KEY}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}",
+                "NVIDIA_API_KEY": "${NVIDIA_API_KEY}"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/home/sifan/PIGate/plugin",
+                    "target": "/root/.pi/agent/extensions/pigate"
+                },
+                {
+                    "type": "bind",
+                    "source": "/home/sifan/PIGate/traces",
+                    "target": "/traces"
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "3b4c31b0-f214-434e-a39b-275f6170542b",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.9.1",
+        "model_info": {
+            "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 517380,
+        "n_cache_tokens": 485788,
+        "n_output_tokens": 7243,
+        "cost_usd": 0.1925983,
+        "model_usage": {
+            "nvidia/nvidia/nemotron-3-ultra-550b-a55b": {
+                "n_input_tokens": 2444,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 119,
+                "cost_usd": null
+            },
+            "openai/gpt-6.2-sol": {
+                "n_input_tokens": 514936,
+                "n_cache_tokens": 485788,
+                "n_output_tokens": 7124,
+                "cost_usd": 0.19259830000000006
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T16:27:42.407648Z",
+    "finished_at": "2026-12-12T16:39:00.496531Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T16:27:42.439512Z",
+        "finished_at": "2026-12-12T16:28:47.829832Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T16:28:47.829903Z",
+        "finished_at": "2026-12-12T16:31:08.978171Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T16:31:08.978624Z",
+        "finished_at": "2026-12-12T16:38:42.049623Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T16:38:42.598443Z",
+        "finished_at": "2026-12-12T16:38:45.330647Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

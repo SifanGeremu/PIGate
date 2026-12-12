@@ -1,12 +1,12 @@
 {
   "task_id": "copier-org__copier-2646",
   "config": "B",
-  "passed": true,
-  "input_tokens": 222976,
-  "output_tokens": 11604,
-  "cache_read_tokens": 1972800,
+  "passed": false,
+  "input_tokens": 26593,
+  "output_tokens": 828,
+  "cache_read_tokens": 26304,
   "cache_write_tokens": 0,
   "actual_usd": 0,
-  "reference_usd": 0.218583008,
+  "reference_usd": 0.008127614,
   "receipt": null
 }

@@ -2,11 +2,11 @@
   "task_id": "sigma67__ytmusicapi-909_interface",
   "config": "B",
   "passed": false,
-  "input_tokens": 12394,
-  "output_tokens": 229,
-  "cache_read_tokens": 0,
+  "input_tokens": 64101,
+  "output_tokens": 1427,
+  "cache_read_tokens": 122752,
   "cache_write_tokens": 0,
   "actual_usd": 0,
-  "reference_usd": 0.002462052,
+  "reference_usd": 0.023087518,
   "receipt": null
 }

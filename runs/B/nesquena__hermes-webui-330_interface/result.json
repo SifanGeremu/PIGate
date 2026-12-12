@@ -2,11 +2,11 @@
   "task_id": "nesquena__hermes-webui-330_interface",
   "config": "B",
   "passed": false,
-  "input_tokens": 11905,
-  "output_tokens": 232,
-  "cache_read_tokens": 0,
+  "input_tokens": 52268,
+  "output_tokens": 348,
+  "cache_read_tokens": 43840,
   "cache_write_tokens": 0,
   "actual_usd": 0,
-  "reference_usd": 0.00239139,
+  "reference_usd": 0.012531144000000001,
   "receipt": null
 }
