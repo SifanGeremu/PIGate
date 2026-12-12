@@ -70,3 +70,19 @@ Google (https://ai.google.dev/gemini-api/docs/rate-limits). Limits are per proje
 
 Held-out arithmetic, using smoke 2's 61 calls as the only guide (one run, so a rough guide and not a forecast): B on 5 ids and Best on 5 ids is 10 runs on Nemotron, about 610 requests. A runs on Gemini and does not use OpenRouter, and neither do sub-tasks. At 50 a day that is 13 UTC days (610 / 50 = 12.2, rounded up). At 1000 a day it fits in one UTC day with about 390 requests of room, and needs the runs to stay under 20 a minute. Smoke 2's busiest minute had 9 calls, counted from the `turn_start` timestamps in its trace.
 
+
+
+## Moved from DESIGN.md (12 Dec 2026, to keep DESIGN.md within two pages)
+
+### Prices
+
+Prices are in `plugin/src/prices.ts`, checked on 12 Dec 2026. `gpt-6.2-sol` (OpenAI's pricing page): $2.00 in, $10.00 out, $0.10 cache read, and a cache-write premium of $0.50 on top of input, per million tokens. Nemotron has no single list price; the code uses the lowest listed OpenRouter row, $0.158 in, $2.20 out, $0.08 cache read. Actual spend is $0 on the Nemotron routes; for OpenAI it is the provider-reported tokens at list price (the response has no dollars), recorded per call; the reference cost is computed, not paid. Pi's `usage.input` already leaves out cached tokens; Harbor's `n_input_tokens` includes them, and the importer subtracts them.
+
+### ### Replay, tokens, keys
+
+Every decision is one line in `traces/<task>.jsonl` (`core/types.ts` fields): engine input and output, rule, floor, action, estimates, losses, reported usage, outcome, reference cost, key slot, route. There is no replay script: a record can be read back by hand (its engine input, rule and estimates are all there), but re-running `decide()` from a record is not built, and the record does not carry the policy version (both are in `KNOWN_GAPS.md`). `tests/traces.test.ts` checks that every field is present. Reference cost per call is `core/listPrice.ts`; the receipt sums it and also reprices the same tokens at the higher model's price (labelled an estimate, not a run of A). Keys live only in `.env`. Harbor gets `--ae 'KEY=${KEY}'` templates, so the config stores `${KEY}`. `npm run check-keys` scans `runs/`, `traces/`, `evidence/` for key shapes, and it ran clean after every run.
+
+### What a real run showed (tuning ids only; these used Gemini as the higher tier)
+
+- `fabfuel__circuitbreaker-67`, with the test-only `tuning-force-step-up` engine: NVIDIA worked inside Pi in Docker. The plugin started two sub-tasks on Gemini by itself and appended their replies (`customType: pigate-subtask`). The first child used 103,413 input, 269,078 cache-read and 16,422 output tokens across its calls. The second hit Google's free-tier 429 (5 requests a minute per model). Verifier reward 0.
+- That 429 and the 20-a-day quota are why Gemini was dropped. Nemotron calls are now spaced instead (`PIGATE_NEMOTRON_RPM=12`).

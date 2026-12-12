@@ -1,5 +1,24 @@
 # Known gaps
 
+## Gaps from the final status report (12 Dec 2026, written before submission)
+
+Numbers below are read from `RESULTS.md`, `DRIFT.md` and `BRIER.md`, which scripts generate; none is typed from memory.
+
+- **Evidence does not support the router (report item 54).** One run per config per id, five ids. A passed 2 of 5, B 1 of 5, Best 0 of 5 (`RESULTS.md`, "Summary per configuration"). Best did worse than A on four ids. Nemotron free-tier 429s cut short all four B reruns again and two Best runs (`RESULTS.md` lists them), so Best versus B is weak. These five tasks cannot show a saving, and the memo claims none.
+- **A guard can leave a session below a floor (item 15).** The engine's answer cannot go below a floor, because `applyFloors` runs after it. But `switch-back-on-error` (after the higher model fails on the first call after a switch) and the no-switch guards can leave a floor-path session on the lower model. Not exercised by any held-out run (no sensitive path was touched).
+- **Cache warm/cold is a flag, not a clock (items 17, 55).** The code marks the cache warm after a call and cold after a switch or compaction. It does not compare time since the last call with the provider's cache lifetime, so a long pause is still priced as warm.
+- **Estimate drift (items 20, 55).** Measured per trace, not per call, in `DRIFT.md`. Totals are more than 20% off on 2 of 5 traces (copier, fusesoc; both cut short). The prefix-only columns are off by 27% to 88% on all five. On 32 of 150 decisions the estimate assumed a warm cache and the provider reported no cache read.
+- **Spend is computed, not invoiced (item 55).** OpenAI `actual_usd` is provider-reported tokens at OpenAI's list price. The response carries no dollars. An invoice may differ.
+- **`/route` output is terse (item 28).** One line per decision (turn, action, tier, rule, stay and switch cost, reason). It is not a sentence-by-sentence explanation, and it shows the last 5 decisions only.
+- **Receipt (item 29).** Receipts now carry the model mix (calls per model) and the cache hit rate, but the five Best runs in `runs/` were made before that change, so their stored receipts do not have those two fields. `RESULTS.md` computes both from the traces instead.
+- **Routing-off (item 30).** `/route-off` and `PIGATE_OFF=1` now pin the configured model: the higher model for A and Best, the lower for B. That is my choice for Best (it has no single pinned model of its own); it is written in `POLICY.md`. It was added after the held-out runs, so no held-out run exercised it; it is covered by unit tests only. It does not unpin a session that Pi itself changed afterwards.
+- **`RESULTS.md` figures (item 38).** Now present per configuration and per id: tasks passed, cost per passed task, cached/uncached/output list-price split, cache hit rate, wall-clock, switches. Still not recorded: **median latency per LLM call**. No trace or run file stores per-call latency (the plugin measures it for the policy but does not write it), so `RESULTS.md` prints "not recorded". Wall-clock is Harbor's trial start to finish, which includes container setup and the verifier, and for B and Best includes the 5 s pacing waits. "Uncached input" includes cache-write tokens at input price plus the write premium.
+- **DESIGN.md length (item 49).** It was 3 pages when rendered (A4, 11 pt serif, 20 mm margins, my own Markdown-to-HTML in Chrome, no real Markdown renderer). I moved the price figures, the replay and keys detail and the tuning-id runs to `docs/DESIGN-DETAIL.md`; it now renders to 2 pages and is 858 words by `wc -w`. A different viewer or font may paginate differently.
+- **PREDICTIONS.md was written for the old setup.** It was committed on 11 Dec 2026, before the held-out runs, as required, and I did not edit it. It was written when the upper tier was Gemini 4 Hydrogen. The held-out runs used OpenAI `gpt-6.2-sol`, so its probabilities describe a pool that was dropped. `BRIER.md` scores them anyway; none of the three predicted events happened.
+- **The compaction hook never ran.** No held-out run compacted. The rule "treat compaction as a cache reset" is covered by unit tests only.
+- **The 5-second pacing wait.** Nemotron calls (B and Best) are spaced at least 5 s apart (`PIGATE_NEMOTRON_RPM=12`, my choice). It adds wall-clock time to B and Best that A does not have, so wall-clock is not comparable across configs. The wait is subtracted from the latency the policy sees. Totals are only in each run's `pi.txt`.
+- **Sub-task path dormant.** Under the OpenAI pool the policy does not block tool-history switches, so no held-out run made a sub-task. That code is tested with a fake Pi only.
+
 ## Rerun rule (written before the reruns started, 12 Dec 2026)
 
 - Only runs cut short by a provider rate limit (the agent's last assistant message was a 429, as `RESULTS.md` marks it) are rerun. Each is rerun once. The same rule holds for B and Best.
