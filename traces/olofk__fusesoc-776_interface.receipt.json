@@ -1,0 +1,10 @@
+{
+  "label": "estimate",
+  "actual_usd": 0,
+  "reference_usd": 0.036702191999999995,
+  "pinned_baseline_reference_usd": 0.16783039999999996,
+  "calls": 36,
+  "switches": 0,
+  "missing_reference": 0,
+  "note": "estimate. reference_usd is the sum of each call at that call's own model list price. It is computed, not paid. actual_usd is the OpenAI part: provider-reported tokens at OpenAI list price (the response has no dollars); the Nemotron routes are $0. pinned_baseline_reference_usd reprices the provider-reported tokens at the pinned higher-tier model's list prices (policy v5: OpenAI gpt-6.2-sol). It is not a second run and not money saved."
+}

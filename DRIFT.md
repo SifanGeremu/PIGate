@@ -6,4 +6,5 @@ For each Best decision that has a valid estimate and a reported usage: the estim
 
 | trace | calls | estimate_usd | actual_list_usd | estimate_prefix_usd | actual_prefix_usd | mean_abs_error_usd | estimate_over_actual | cache_mismatch | warm_but_no_read |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| all | 0 | 0.0000 | 0.0000 | 0.0000 | 0.0000 | - | 0 | 0 | 0 |
+| olofk__fusesoc-776_interface | 36 | 0.0974 | 0.0367 | 0.0569 | 0.0302 | 0.00174 | 33 | 18 | 18 |
+| all | 36 | 0.0974 | 0.0367 | 0.0569 | 0.0302 | 0.00174 | 33 | 18 | 18 |
