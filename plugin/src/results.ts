@@ -80,6 +80,12 @@ export function renderResults(dir: string): string {
       listPrice.set(`${id}:${row.config}`, listPriceFor(row, trace));
     }
   }
+  const cut = new Map<string, string>(); // runs whose last assistant message was a provider error
+  for (const row of rows) {
+    if ("not_run" in row) continue;
+    const code = endedByError(runsDir, row.config, row.task_id);
+    if (code) cut.set(`${row.task_id}:${row.config}`, code);
+  }
   const done = (id: string, config: ConfigName) => rows.find((row) => row.task_id === id && row.config === config && !("not_run" in row)) as RunResult | undefined;
 
   const worse = ids.flatMap((id) => {
@@ -102,11 +108,23 @@ export function renderResults(dir: string): string {
   const lines = rows.map((row) =>
     "not_run" in row
       ? `| ${row.task_id} | ${row.config} | ${row.not_run} | - | - | - | - | - | - |`
-      : `| ${row.task_id} | ${row.config} | ${row.passed} | ${row.input_tokens} | ${row.output_tokens} | ${row.cache_read_tokens} | ${row.cache_write_tokens} | ${listPrice.get(`${row.task_id}:${row.config}`)} | ${row.actual_usd} |`,
+      : `| ${row.task_id} | ${row.config} | ${row.passed}${cut.has(`${row.task_id}:${row.config}`) ? ` (cut short: provider error ${cut.get(`${row.task_id}:${row.config}`)})` : ""} | ${row.input_tokens} | ${row.output_tokens} | ${row.cache_read_tokens} | ${row.cache_write_tokens} | ${listPrice.get(`${row.task_id}:${row.config}`)} | ${row.actual_usd} |`,
   );
   const notRun = rows.filter((row) => "not_run" in row) as NotRun[];
   const missingA = ids.filter((id) => !done(id, "A"));
   const compare = ids.filter((id) => done(id, "A") && done(id, "Best")).length;
+  const vsB = ids.flatMap((id) => {
+    const b = done(id, "B");
+    const best = done(id, "Best");
+    if (!b || !best) return [];
+    const short = ["B", "Best"].filter((c) => cut.has(`${id}:${c}`));
+    const note = short.length > 0 ? ` (${short.join(" and ")} cut short by a provider error, so this is not a fair comparison)` : "";
+    const bp = listPrice.get(`${id}:B`)!;
+    const bestp = listPrice.get(`${id}:Best`)!;
+    if (b.passed && !best.passed) return [`${id}: Best failed and B passed${note}`];
+    if (b.passed === best.passed && bestp > bp) return [`${id}: same pass result, Best list-price cost ${bestp} is higher than B ${bp}${note}`];
+    return [];
+  });
   const bestRows = ids.flatMap((id) => {
     const best = done(id, "Best");
     if (!best) return [];
@@ -137,6 +155,12 @@ export function renderResults(dir: string): string {
     missingA.length > 0
       ? `Best was compared with A on ${compare} of ${ids.length} ids. A was not run on ${missingA.length} id(s) (see the not-run rows above), so there is no A figure to compare Best with on those.`
       : `Best was compared with A on all ${ids.length} ids.`,
+    "",
+    "## Where Best did worse than B",
+    "",
+    vsB.length > 0 ? vsB.map((line) => `- ${line}`).join("\n") : "Best did worse than B on none of the ids where both ran.",
+    "",
+    cut.size > 0 ? `Runs cut short by a provider error (the agent's last assistant message was an error, so the pass bit says little about the model): ${[...cut.keys()].map((k) => `${k} [${cut.get(k)}]`).join(", ")}.` : "No run was cut short by a provider error.",
     "",
     "## Best receipts",
     "",
@@ -287,4 +311,29 @@ export function renderSmoke(dir: string, id: string): { markdown: string; agrees
     "",
   ].join("\n");
   return { markdown, agrees: checks.every((c) => c[3]) };
+}
+
+/** The error code of a run's last assistant message, if that message was a provider error. Read from Pi's own output. */
+function endedByError(runsDir: string, config: ConfigName, id: string): string | null {
+  const harbor = join(runsDir, config, id, "harbor");
+  if (!existsSync(harbor)) return null;
+  const jobs = readdirSync(harbor).sort();
+  const job = jobs[jobs.length - 1];
+  if (!job) return null;
+  for (const trial of readdirSync(join(harbor, job))) {
+    const file = join(harbor, job, trial, "agent", "pi.txt");
+    if (!existsSync(file)) continue;
+    let last: { stopReason?: string; errorMessage?: string } | null = null;
+    for (const line of readFileSync(file, "utf8").split("\n")) {
+      if (!line.includes('"type":"message_end"')) continue;
+      try {
+        const m = (JSON.parse(line) as { message?: { role?: string; stopReason?: string; errorMessage?: string } }).message;
+        if (m?.role === "assistant") last = m;
+      } catch {
+        // a partial line is not a message
+      }
+    }
+    if (last?.stopReason === "error") return (last.errorMessage ?? "").match(/^\D{0,3}(\d{3})/)?.[1] ?? "unknown";
+  }
+  return null;
 }
