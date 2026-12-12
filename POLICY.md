@@ -17,8 +17,8 @@ Cache-write premium is $0.50 per million for the higher tier (OpenAI's 30-minute
 
 ## What each configuration does
 
-- **A** pins the higher model. Floors are not consulted. `rule_id: pinned-higher`
-- **B** pins the lower model, including on a sensitive path. This is the ablation, not the router. `rule_id: pinned-lower`
+- **A** pins the higher model. Floors are not consulted. `rule_id: pinned-higher`. Effort is set by code, not by the engine: `pinned()` in `core/decide.ts` sets thinking level **high** for the higher model and **medium** for the lower model, for A, B and routing-off alike. So A runs at high, not at Pi's default.
+- **B** pins the lower model, including on a sensitive path, at thinking level medium (see A). This is the ablation, not the router, and it differs from A in effort as well as model. `rule_id: pinned-lower`
 - **Best** starts on the lower model and uses the rules below.
 - **Off.** `/route-off` (or `PIGATE_OFF=1`) pins the model the configuration names: the higher model for A and Best, the lower model for B. If that is not the current model, the next call switches to it, priced and logged like any switch, and it stays there for the session. `rule_id: routing-off`. Inside the plugin, a `decide` call with no pin (the error paths) keeps the current model.
 
@@ -99,8 +99,9 @@ Best leaves the higher model only when all of these are true:
 
 - Nothing has failed. A failed tool or test latches for the rest of the session. `rule_id: no-switch-failure`
 - At least **3** turns have passed since the last step up. `rule_id: no-switch-cooldown`
+- The engine's answer, after floors, is the lower model. If the engine still says higher, Best stays on the higher model even when a cold switch down would be cheaper. `rule_id: no-switch-same`
 - The prefix size is known.
-- A cold call on the lower model is strictly cheaper than staying. `rule_id: step-down`
+- A cold call on the lower model is strictly cheaper than staying, and it fits under the cost ceiling: reference spend so far plus the cold switch estimate must not pass `cost_ceiling_usd`. `rule_id: step-down`
 
 If the cold call is not cheaper, Best stays. `rule_id: no-switch-cost`
 
