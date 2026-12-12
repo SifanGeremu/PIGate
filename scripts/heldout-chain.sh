@@ -6,5 +6,6 @@ cd "$(dirname "$0")/.."
 CONFIGS="${1:-A B Best}"
 while IFS= read -r ID || [ -n "$ID" ]; do
   ID="${ID%%$'\r'}"; [ -z "$ID" ] && continue
+  case " ${SKIP_IDS:-} " in *" $ID "*) continue ;; esac
   bash scripts/heldout-id.sh "$ID" "$CONFIGS"
 done < HELDOUT.md

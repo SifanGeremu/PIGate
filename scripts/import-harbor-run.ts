@@ -49,8 +49,8 @@ if (total !== null && outTok !== null) {
   sawTokens = true;
 }
 
-if (passed === null || !sawTokens) {
-  console.error("refusing to write: need a pass/fail and provider token counts in the job dir");
+if (passed === null || !sawTokens || input + output + cacheRead + cacheWrite === 0) {
+  console.error("refusing to write: need a pass/fail and provider token counts above zero in the job dir (zero tokens means the provider never answered)");
   process.exit(1);
 }
 

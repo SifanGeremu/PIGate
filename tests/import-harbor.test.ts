@@ -25,3 +25,16 @@ test("the importer reads a real Harbor trial layout and removes cached tokens fr
   assert.equal(result.output_tokens, 100);
   assert.equal(result.reference_usd, referenceUsd({ input: 200, output: 100, cacheRead: 800, cacheWrite: 0 }, LOWER));
 });
+
+test("the importer refuses a run where the provider never answered (zero tokens)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pigate-import-"));
+  const trial = join(dir, "job", "trial");
+  mkdirSync(join(trial, "agent"), { recursive: true });
+  writeFileSync(join(trial, "result.json"), JSON.stringify({ agent_result: { n_input_tokens: 0, n_cache_tokens: 0, n_output_tokens: 0 }, verifier_result: { rewards: { reward: 0.0 } } }));
+  writeFileSync(join(trial, "agent", "trajectory.json"), JSON.stringify({ final_metrics: { extra: {} } }));
+  const cwd = mkdtempSync(join(tmpdir(), "pigate-cwd-"));
+  const script = new URL("../scripts/import-harbor-run.ts", import.meta.url).pathname;
+  const out = spawnSync(process.execPath, ["--experimental-strip-types", script, "A", "task-x", join(dir, "job")], { cwd, encoding: "utf8" });
+  assert.notEqual(out.status, 0);
+  assert.match(out.stderr, /never answered/);
+});
