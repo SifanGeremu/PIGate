@@ -4,6 +4,7 @@ import { referenceForConfig, taskListPriceUsd, type PricedCall } from "./core/li
 import { PRICE_CHECKED_AT, priceGap } from "./prices.ts";
 import { readTraces, TRACE_FIELDS, type TraceRecord } from "./pi/traces.ts";
 import { assertNoKeyMaterial } from "./secrets.ts";
+import { cacheHitRate, callsFor, costSplit, median, medianLatencyMs, ms, NOT_RECORDED, pct, secs, switchCount, traceOf, usd, wallClockSeconds, type Split } from "./metrics.ts";
 
 export const CONFIGS = ["A", "B", "Best"] as const;
 export type ConfigName = (typeof CONFIGS)[number];
@@ -148,6 +149,7 @@ export function renderResults(dir: string): string {
     ...header,
     ...lines,
     "",
+    ...metricsSection(dir, runsDir, ids, rows),
     "## Where Best did worse than A",
     "",
     "Worse means Best failed a task A passed, or both had the same pass bit and Best's list-price cost was higher.",
@@ -370,4 +372,65 @@ function endedByError(runsDir: string, config: ConfigName, id: string): string |
     if (last?.stopReason === "error") return (last.errorMessage ?? "").match(/^\D{0,3}(\d{3})/)?.[1] ?? "unknown";
   }
   return null;
+}
+
+/**
+ * Per-configuration and per-id figures, all computed from runs/ and traces/.
+ * A figure with no record behind it prints "not recorded" (latency today, switches when a trace is missing).
+ */
+function metricsSection(dir: string, runsDir: string, ids: string[], rows: Array<RunResult | NotRun>): string[] {
+  const done = rows.filter((row) => !("not_run" in row)) as RunResult[];
+  const zero: Split = { cachedInput: 0, uncachedInput: 0, output: 0 };
+  const perId: string[] = [];
+  const perConfig: string[] = [];
+  for (const config of CONFIGS) {
+    const mine = ids.flatMap((id) => done.filter((r) => r.config === config && r.task_id === id));
+    const total = { ...zero };
+    let list = 0;
+    let actual = 0;
+    const allCalls: ReturnType<typeof callsFor> = [];
+    const clocks: number[] = [];
+    const latencies: number[] = [];
+    let switches: number | null = 0;
+    for (const row of mine) {
+      const trace = traceOf(dir, config, row.task_id);
+      const calls = callsFor(config, { input: row.input_tokens, output: row.output_tokens, cacheRead: row.cache_read_tokens, cacheWrite: row.cache_write_tokens }, trace ?? []);
+      const split = costSplit(calls);
+      const rowList = split.cachedInput + split.uncachedInput + split.output;
+      const clock = wallClockSeconds(runsDir, config, row.task_id);
+      const sw = switchCount(trace);
+      const lat = trace ? medianLatencyMs(trace) : null;
+      total.cachedInput += split.cachedInput;
+      total.uncachedInput += split.uncachedInput;
+      total.output += split.output;
+      list += rowList;
+      actual += row.actual_usd;
+      allCalls.push(...calls);
+      if (clock !== null) clocks.push(clock);
+      if (lat !== null) latencies.push(lat);
+      switches = switches === null || sw === null ? null : switches + sw;
+      perId.push(`| ${row.task_id} | ${config} | ${row.passed} | ${usd(rowList)} | ${usd(split.cachedInput)} | ${usd(split.uncachedInput)} | ${usd(split.output)} | ${usd(row.actual_usd)} | ${pct(cacheHitRate(calls))} | ${ms(lat)} | ${secs(clock)} | ${sw ?? NOT_RECORDED} |`);
+    }
+    const passed = mine.filter((r) => r.passed).length;
+    const wallNote = clocks.length < mine.length ? ` (${clocks.length} of ${mine.length} recorded)` : "";
+    perConfig.push(
+      `| ${config} | ${passed} of ${ids.length} (${mine.length} finished) | ${passed > 0 ? usd(list / passed) : "n/a: no passes"} | ${usd(list)} | ${usd(total.cachedInput)} | ${usd(total.uncachedInput)} | ${usd(total.output)} | ${usd(actual)} | ${pct(cacheHitRate(allCalls))} | ${ms(median(latencies))} | ${clocks.length > 0 ? secs(median(clocks)) + wallNote : NOT_RECORDED} | ${switches ?? NOT_RECORDED} |`,
+    );
+  }
+  return [
+    "## Summary per configuration",
+    "",
+    "Computed by script from runs/<config>/<id>/result.json, the plugin traces, and Harbor's trial result.json. Passed is out of the held-out ids. Cost per passed task is the configuration's list-price total over all its finished runs divided by its passes. List price is computed, not paid: the provider-reported tokens times the published list price, split as cached input (cache reads), uncached input (fresh input plus cache writes at input price and the write premium), and output. Actual spend is the recorded actual_usd (OpenAI calls at list price from provider-reported tokens; the Nemotron routes 0), so it is not an invoice. Cache hit rate is cache-read tokens over all prompt tokens. A run cut short by a provider error still counts as finished and failed (see the cut-short list below). Wall-clock is Harbor's trial start to finish for the latest attempt, including container setup and the verifier; for B and Best it includes the 5 s Nemotron pacing waits. Median latency per LLM call is " + NOT_RECORDED + ": no trace records it. Switches are counted from each run's plugin trace. Dollar figures are rounded to 4 places.",
+    "",
+    "| config | tasks passed | cost per passed task (list, computed, not paid) | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per call | median wall-clock per task | switches |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...perConfig,
+    "",
+    "## Per task and configuration",
+    "",
+    "| task | config | passed | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per call | wall-clock | switches |",
+    "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...perId,
+    "",
+  ];
 }

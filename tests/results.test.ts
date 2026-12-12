@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -164,4 +164,30 @@ test("the smoke check agrees on a consistent run and flags a receipt that does n
 
   writeReceipt({ ...receipt, reference_usd: receipt.reference_usd + 0.01 });
   assert.equal(renderSmoke(dir, id).agrees, false);
+});
+
+test("the summary and per-task tables give the requested figures, and say 'not recorded' when nothing is", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pigate-metrics-"));
+  fixture(dir, ["ok", "costlier"], (d) => {
+    for (const id of ["ok", "costlier"]) {
+      const file = join(d, "runs", "Best", id, "result.json");
+      const r = JSON.parse(readFileSync(file, "utf8"));
+      writeFileSync(file, JSON.stringify({ ...r, passed: false }));
+    }
+    const trial = join(d, "runs", "A", "ok", "harbor", "job1", "trial1");
+    mkdirSync(trial, { recursive: true });
+    writeFileSync(join(trial, "result.json"), JSON.stringify({ started_at: "2026-12-12T10:00:00Z", finished_at: "2026-12-12T10:02:05Z" }));
+  });
+  const md = renderResults(dir);
+  const aOne = taskListPriceUsd([{ model: HIGHER_MODEL, usage: { input: 100, output: 20 } }]).usd;
+  assert.match(md, /\| A \| 2 of 2 \(2 finished\) \| \$/);
+  assert.match(md, /\| Best \| 0 of 2 \(2 finished\) \| n\/a: no passes \|/);
+  assert.match(md, /computed, not paid/);
+  // A on "ok": 125 s from the Harbor trial; no latency anywhere; A has no pigate-traces so switches are not recorded
+  const aOk = md.split("\n").find((l) => l.startsWith("| ok | A | true |"))!;
+  assert.ok(aOk.includes(`$${aOne.toFixed(4)}`));
+  assert.ok(aOk.endsWith("| not recorded | 125 s | not recorded |"), aOk);
+  // Best on "costlier": one switch in its trace
+  const bestCostlier = md.split("\n").find((l) => l.startsWith("| costlier | Best | false | $"))!;
+  assert.ok(bestCostlier.endsWith("| not recorded | not recorded | 1 |"), bestCostlier);
 });
