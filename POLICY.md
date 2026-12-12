@@ -22,11 +22,18 @@ Cache read is $0.075 (higher) and $0.08 (lower) per million. Cache-write premium
 - **Best** starts on the lower model and uses the rules below.
 - **Off.** `/route-off` stays on whatever model is current. `rule_id: routing-off`
 
+## Which engine advises
+
+`engine` in `policy.yaml` names the default, `rules`, which uses no LLM. The environment variable `PIGATE_ENGINE` replaces it for one run, for example `heuristic`, the second engine. Nothing else in the policy changes, and every trace record carries the engine id.
+
+There is a third engine, `tuning-force-step-up`, for smoke runs on tuning tasks only. It asks for the higher model as soon as the history has a tool call, so the sub-task path can be tested on purpose. It does nothing unless `PIGATE_TUNING=1`, and `scripts/run-heldout.sh` refuses to start if that variable is set or if the engine is not `rules` or `heuristic`.
+
 ## Limits
 
 - Cost ceiling: **$5** of reference spend per task. `cost_ceiling_usd`
 - Latency target: **20 seconds** for the previous model call, measured by the plugin's own clock. `latency_target_ms`
 - A switch estimate assumes **512** output tokens. The trace then stores the real usage. `expected_output_tokens`
+- At most **2** sub-tasks per session. `max_subtasks`
 
 ## Floors
 

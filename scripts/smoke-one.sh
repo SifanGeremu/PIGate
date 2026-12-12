@@ -37,6 +37,7 @@ harbor run \
   --ae "PIGATE_TASK_ID=$ID" \
   --ae "PIGATE_TRACE_DIR=/smoke-traces" \
   --ae "PIGATE_ENGINE=${PIGATE_ENGINE:-rules}" \
+  --ae "PIGATE_TUNING=${PIGATE_TUNING:-}" \
   --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' \
   --ae 'OPENROUTER_API_KEY=${OPENROUTER_API_KEY}' \
   --mounts-json "[{\"type\":\"bind\",\"source\":\"$PWD/plugin\",\"target\":\"/root/.pi/agent/extensions/pigate\"},{\"type\":\"bind\",\"source\":\"$PWD/smoke-traces\",\"target\":\"/smoke-traces\"}]"

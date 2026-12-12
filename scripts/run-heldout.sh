@@ -13,6 +13,11 @@ if [ ! -f HELDOUT.md ]; then
   exit 1
 fi
 
+if [ -n "${PIGATE_TUNING:-}" ] || ! { [ -z "${PIGATE_ENGINE:-}" ] || [ "$PIGATE_ENGINE" = rules ] || [ "$PIGATE_ENGINE" = heuristic ]; }; then
+  echo "Stop. A held-out run may use only the rules or heuristic engine, and PIGATE_TUNING must be unset." >&2
+  exit 1
+fi
+
 CONFIG="${1:?usage: scripts/run-heldout.sh A|B|Best}"
 case "$CONFIG" in
   A) MODEL="google/gemini-4-hydrogen"; MODE="A" ;;

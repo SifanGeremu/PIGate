@@ -325,3 +325,33 @@ test("tool calls in the history do not block stepping down", () => {
   );
   assert.equal(decision.ruleId, "step-down");
 });
+
+test("PIGATE_ENGINE picks the engine and the policy file stays the default", () => {
+  const saved = process.env.PIGATE_ENGINE;
+  try {
+    delete process.env.PIGATE_ENGINE;
+    assert.equal(loadPolicy().engine, "rules");
+    process.env.PIGATE_ENGINE = "heuristic";
+    assert.equal(loadPolicy().engine, "heuristic");
+  } finally {
+    if (saved === undefined) delete process.env.PIGATE_ENGINE;
+    else process.env.PIGATE_ENGINE = saved;
+  }
+});
+
+test("the tuning engine only runs with PIGATE_TUNING=1, then forces a step up after the first tool call, and the guard still refuses it", async () => {
+  const { tuningForceStepUpEngine } = await import("../plugin/src/core/engines/tuningEngine.ts");
+  const saved = process.env.PIGATE_TUNING;
+  try {
+    delete process.env.PIGATE_TUNING;
+    assert.equal(decide(session({ toolCallsInHistory: true }), { engine: tuningForceStepUpEngine, policy }).ruleId, "stay-on-error");
+    process.env.PIGATE_TUNING = "1";
+    assert.equal(decide(session(), { engine: tuningForceStepUpEngine, policy }).ruleId, "no-switch-same", "lower before any tool call");
+    const forced = decide(session({ toolCallsInHistory: true }), { engine: tuningForceStepUpEngine, policy });
+    assert.equal(forced.ruleId, "no-switch-tool-history");
+    assert.equal(forced.wasRule, "step-up-engine");
+  } finally {
+    if (saved === undefined) delete process.env.PIGATE_TUNING;
+    else process.env.PIGATE_TUNING = saved;
+  }
+});

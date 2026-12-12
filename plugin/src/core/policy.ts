@@ -57,7 +57,7 @@ export function policyFromFile(raw: PolicyFile, sourcePath: string): Policy {
   const floors = raw.floors ?? {};
   return {
     version: raw.version,
-    engine: raw.engine,
+    engine: process.env.PIGATE_ENGINE || raw.engine, // the run chooses the engine; the policy file is the default
     models: raw.models,
     costCeilingUsd: raw.cost_ceiling_usd,
     latencyTargetMs: raw.latency_target_ms,
