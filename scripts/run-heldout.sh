@@ -49,6 +49,7 @@ while IFS= read -r ID || [ -n "$ID" ]; do
   esac
   harbor run \
     -y \
+    --agent-setup-timeout-multiplier 3 \
     -d swe-rebench/swe-rebench-leaderboard \
     -a pi \
     --ak version=1.9.1 \
