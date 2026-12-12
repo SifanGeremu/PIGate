@@ -24,6 +24,14 @@ A switch loses the prompt cache, thinking blocks, and provider session affinity.
 
 `/route` prints the last decisions. `/route-off` stays. `agent_end` writes `traces/<task>.receipt.json`.
 
+## When a model change applies, and what it loses
+
+A model change made in `turn_start` applies to the call that follows it, not to a later one. Seen once, on the `ASPP__pelita-863` smoke (below): the switch record is turn 4, `agent/pi.txt` shows `thinking_level_changed`, and the very next assistant message is `google` / `gemini-4-hydrogen`. It was not seen again in the `jsonpickle__jsonpickle-588` smoke, because that run never switched. The switch back after an error uses the same call, and has not been seen in Pi yet.
+
+A switch loses three things the plugin names on every switch trace: the prompt cache (the new model starts cold), the earlier model's thinking blocks, and the provider's session affinity. The first two come from Pi's own message conversion. In Pi 1.9.1 `transformMessages` keeps a thinking block only when the earlier message came from the same provider, api and model, and it removes a tool call's `thoughtSignature` when the model differs. Reasoning text from another model is therefore not replayed, and Gemini cannot accept the tool calls without a signature. That second loss is the 400 in the section further down.
+
+Compaction was not observed. Neither smoke has a compaction event in `agent/pi.txt`, and every trace record has `compacted` false. The largest prefix seen was 56,289 tokens (`jsonpickle__jsonpickle-588`). The hooks `session_before_compact`, `session_compact`, and the compaction-entry check are written but unproven, and no cache-reset record has been written by a real run. Treat a compaction as a cold cache anyway, as the estimator does.
+
 ## Smoke on 11 Dec 2026
 
 Tuning task `ASPP__pelita-863`. Harbor's name for it is `swe-rebench/ASPP__pelita-863`. It is not one of the five ids in `HELDOUT.md`. Harbor 0.28.0, agent `pi`, Pi 1.9.1. The job exited 0. `verifier/reward.txt` is `1`.
