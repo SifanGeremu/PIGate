@@ -2,6 +2,7 @@
 // the sentences are templates per rule, so nothing is typed by hand. Picks are deterministic (first of each kind).
 import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ROUTES } from "../plugin/src/core/routes.ts";
 import { readTraces, type TraceRecord } from "../plugin/src/pi/traces.ts";
 
 const usd = (x: number) => `$${x.toFixed(6)}`;
@@ -20,7 +21,7 @@ for (const [label, pick] of kinds) {
   const r = recs.find(pick);
   if (!r) continue;
   n += 1;
-  const m = `${r.model.provider}/${r.model.id}`;
+  const m = r.route === "nvidia" ? `${ROUTES.nvidia.provider}/${ROUTES.nvidia.id}` : `${r.model.provider}/${r.model.id}`; // the record's model is the logical Nemotron; the route says which API served it
   const stay = r.stay_estimate?.valid ? usd(r.stay_estimate.usd) : "not estimated";
   const sw = r.switch_estimate?.valid ? usd(r.switch_estimate.usd) : "not estimated";
   const used = r.usage ? `${r.usage.input} uncached input, ${r.usage.cacheRead} cached input, ${r.usage.output} output tokens` : "no usage was reported for this record";
