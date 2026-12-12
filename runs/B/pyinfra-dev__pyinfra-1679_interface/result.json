@@ -1,0 +1,12 @@
+{
+  "task_id": "pyinfra-dev__pyinfra-1679_interface",
+  "config": "B",
+  "passed": false,
+  "input_tokens": 211773,
+  "output_tokens": 24548,
+  "cache_read_tokens": 2205152,
+  "cache_write_tokens": 0,
+  "actual_usd": 0,
+  "reference_usd": 0.263877894,
+  "receipt": null
+}

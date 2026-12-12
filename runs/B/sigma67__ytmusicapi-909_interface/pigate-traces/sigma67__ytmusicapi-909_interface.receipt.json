@@ -1,0 +1,10 @@
+{
+  "label": "estimate",
+  "actual_usd": 0,
+  "reference_usd": 0.002462052,
+  "pinned_baseline_reference_usd": 0.0203085,
+  "calls": 8,
+  "switches": 0,
+  "missing_reference": 0,
+  "note": "estimate. reference_usd is the sum of each call at that call's own model list price. It is computed, not paid. pinned_baseline_reference_usd reprices the provider-reported tokens at Gemini 4 Hydrogen list prices. It is not a second run and not money saved."
+}

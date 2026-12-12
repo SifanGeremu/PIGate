@@ -1,0 +1,21 @@
+{
+  "task_id": "pyinfra-dev__pyinfra-1679_interface",
+  "config": "Best",
+  "passed": false,
+  "input_tokens": 122343,
+  "output_tokens": 5144,
+  "cache_read_tokens": 464704,
+  "cache_write_tokens": 0,
+  "actual_usd": 0,
+  "reference_usd": 0.07449981400000001,
+  "receipt": {
+    "label": "estimate",
+    "actual_usd": 0,
+    "reference_usd": 0.07449981400000001,
+    "pinned_baseline_reference_usd": 0.2636238,
+    "calls": 41,
+    "switches": 0,
+    "missing_reference": 0,
+    "note": "estimate. reference_usd is the sum of each call at that call's own model list price. It is computed, not paid. pinned_baseline_reference_usd reprices the provider-reported tokens at Gemini 4 Hydrogen list prices. It is not a second run and not money saved."
+  }
+}

@@ -1,0 +1,21 @@
+{
+    "schema_version": 1,
+    "id": "9921f3d4-68b2-47af-81cc-66fd53d494ac",
+    "started_at": "2026-12-12T15:15:23.524840",
+    "updated_at": "2026-12-12T12:15:23.619331Z",
+    "finished_at": null,
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 0,
+        "n_errored_trials": 0,
+        "n_running_trials": 1,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {},
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+    }
+}
