@@ -20,6 +20,9 @@ export interface Session {
   /** Stale if `compacted` is true. decide() forces cold in that case. */
   cache: CacheState;
   compacted: boolean;
+  /** Post-run: epoch ms of the last successful call and of this decision. With the provider's cache lifetime they replace the flag; if either is missing the flag is used. */
+  lastCallAtMs?: number | null;
+  nowMs?: number;
   /** False when Pi did not report a context size. Economics then refuse to switch. */
   prefixKnown: boolean;
   prefixTokens: number;

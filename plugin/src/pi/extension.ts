@@ -50,6 +50,7 @@ export default function pigate(pi: PiApi) {
   const pool = loadPool();
   let routingEnabled = process.env.PIGATE_OFF !== "1";
   let cache: "warm" | "cold" = "cold";
+  let lastCallAtMs: number | null = null; // post-run: time of the last successful call, for the cache lifetime check
   let compacted = false;
   let toolFailed = false;
   let sinceStepUp = 3;
@@ -101,6 +102,7 @@ export default function pigate(pi: PiApi) {
 
   pi.on("session_start", async (_event, ctx) => {
     cache = "cold";
+    lastCallAtMs = null;
     compacted = false;
     toolFailed = false;
     sinceStepUp = 3;
@@ -191,6 +193,8 @@ export default function pigate(pi: PiApi) {
       current,
       cache,
       compacted,
+      lastCallAtMs,
+      nowMs: Date.now(),
       prefixKnown,
       prefixTokens: prefixKnown ? usage!.tokens! : 0,
       deltaTokens: 0,
@@ -368,12 +372,32 @@ export default function pigate(pi: PiApi) {
         record.reference_usd = null;
       }
       if (!failedCall) {
+        lastCallAtMs = Date.now();
         cache = "warm";
         compacted = false;
       }
     }
     writeTraces(tracePath, records);
   });
+
+  /** Post-run (not used in held-out results). The context edit is a change to Pi's context, so it gets its own trace record. */
+  function logContextEdit(ctx: Ctx, entryId: string) {
+    try {
+      const entry = (ctx.sessionManager?.getEntries?.() ?? []).find((e: unknown) => (e as { id?: unknown }).id === entryId) as { message?: { role?: string; stopReason?: string } } | undefined;
+      const session = snapshot(ctx, records.length);
+      const base = decide({ ...session, routingEnabled: false, offModel: undefined });
+      const why = `the first call after a switch failed (${(pendingFallback?.message ?? "provider error").slice(0, 200)}); the errored assistant message is removed so the next request does not carry it and the run can go back to the previous model`;
+      const record = traceFromDecision(
+        { ...base, ruleId: "switch-back-on-error", action: "stay", model: session.current, switchLosses: [], reason: `context edit: ${why}`, error: pendingFallback?.message ?? null },
+        { decisionId: `${taskId}-${records.length + 1}`, ts: new Date().toISOString(), taskId, turnIndex: session.turnIndex, route: session.current.tier === "lower" ? route : session.current.provider },
+      );
+      record.context_edit = { removed_entry_id: entryId, removed_role: entry?.message?.role ?? "unknown", removed_stop_reason: entry?.message?.stopReason ?? null, why };
+      records.push(record);
+      writeTraces(tracePath, records);
+    } catch {
+      // The edit itself must still happen; a failed log line is not a reason to skip it.
+    }
+  }
 
   // A 400 is not retried, so the run would end here. Drop the failed message from the
   // context and ask for one more request; the next turn_start sends it back to the old model.
@@ -382,6 +406,7 @@ export default function pigate(pi: PiApi) {
     const id = lastErrorEntryId(ctx.sessionManager?.getEntries?.());
     if (!id) return undefined;
     fallbackKicked = true;
+    logContextEdit(ctx, id);
     const entries = (event as { entries?: unknown[] }).entries ?? [];
     return { entries: [...entries, { type: "context_edit", targetId: id, replacement: null }], continue: true };
   });

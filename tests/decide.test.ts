@@ -417,3 +417,30 @@ test("floor_missed reaches the trace record", async () => {
   assert.match(r.floor_missed_reason ?? "", /floor needs the higher/);
   assert.equal(traceFromDecision(decide(session(), { policy }), meta).floor_missed, undefined);
 });
+
+// Post-run (not used in held-out results): cache warmth from time since the last call.
+const LIFE = 30 * 60 * 1000;
+const warmHigher = (extra: Parameters<typeof session>[0]) =>
+  decide(session({ current: HIGHER_MODEL, cache: "warm", prefixKnown: true, prefixTokens: 30_000, ...extra }), { policy, engine: stub(HIGHER_MODEL) });
+
+test("cache: within the lifetime the stay is priced warm; after an idle gap it is priced cold", () => {
+  const fresh = warmHigher({ lastCallAtMs: 1_000, nowMs: 1_000 + LIFE - 1 });
+  const idle = warmHigher({ lastCallAtMs: 1_000, nowMs: 1_000 + LIFE + 1 });
+  assert.equal(fresh.stay.cache, "warm");
+  assert.equal(idle.stay.cache, "cold");
+  assert.ok(idle.stay.usd! > fresh.stay.usd!);
+});
+
+test("cache: missing timestamps or an unknown lifetime fall back to the flag", () => {
+  assert.equal(warmHigher({}).stay.cache, "warm");
+  assert.equal(warmHigher({ lastCallAtMs: 1_000 }).stay.cache, "warm");
+  const lower = decide(session({ current: LOWER_MODEL, cache: "warm", prefixKnown: true, prefixTokens: 30_000, lastCallAtMs: 0, nowMs: 10 * LIFE }), { policy, engine: stub(LOWER_MODEL) });
+  assert.equal(lower.stay.cache, "warm", "Nemotron has no known lifetime");
+});
+
+test("cache: compaction and the cold flag win over a fresh timestamp, and a switch target is always cold", () => {
+  assert.equal(warmHigher({ compacted: true, lastCallAtMs: 1_000, nowMs: 1_001 }).stay.cache, "cold");
+  assert.equal(warmHigher({ cache: "cold", lastCallAtMs: 1_000, nowMs: 1_001 }).stay.cache, "cold");
+  const d = warmHigher({ lastCallAtMs: 1_000, nowMs: 1_001 });
+  assert.equal(d.switchTo.cache, "cold");
+});

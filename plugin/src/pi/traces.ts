@@ -72,6 +72,8 @@ export interface TraceRecord {
   /** The API the call went through: openrouter, nvidia or openai. A route change is a failover, not a switch. */
   route: string;
   /** Post-run (not used in held-out results). Present only when the call runs below its floor. Not in TRACE_FIELDS, so older traces stay valid. */
+  /** Post-run (not used in held-out results). Written when agent_before_settle removes a message from Pi's context. */
+  context_edit?: { removed_entry_id: string; removed_role: string; removed_stop_reason: string | null; why: string };
   floor_missed?: boolean;
   floor_missed_reason?: string;
 }

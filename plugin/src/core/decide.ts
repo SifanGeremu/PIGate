@@ -2,6 +2,7 @@ import { getEngine } from "./engines/index.ts";
 import { HIGHER_MODEL, LOWER_MODEL } from "./engines/models.ts";
 import type { Engine } from "./engines/interface.ts";
 import { estimate, invalidEstimate, priceFor } from "./cost.ts";
+import { CACHE_LIFETIME_MS } from "../prices.ts";
 import { applyFloors, loadPolicy, type Policy } from "./policy.ts";
 import {
   SWITCH_LOSSES,
@@ -27,8 +28,12 @@ function other(model: ModelRef): ModelRef {
   return model.tier === "higher" ? LOWER_MODEL : HIGHER_MODEL;
 }
 
+/** Cold if compacted, if the flag says cold, or if the idle gap passed the provider's cache lifetime. The flag is the fallback. */
 function cacheOf(session: Session): "warm" | "cold" {
-  return session.compacted ? "cold" : session.cache;
+  if (session.compacted || session.cache === "cold") return "cold";
+  const life = CACHE_LIFETIME_MS[session.current.provider]?.ms ?? null;
+  if (life !== null && session.lastCallAtMs != null && session.nowMs !== undefined && session.nowMs - session.lastCallAtMs > life) return "cold";
+  return session.cache;
 }
 
 export function quote(model: ModelRef, session: Session, cache: "warm" | "cold", outputTokens: number): CostEstimate {

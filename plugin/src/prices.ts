@@ -6,6 +6,18 @@
 
 export const PRICE_CHECKED_AT = "2026-12-12";
 
+/**
+ * Provider prompt-cache lifetimes. Post-run (not used in held-out results). TO CONFIRM: these are not verified
+ * lifetimes. The OpenAI pricing page lists a "30-minute cache write" price, so 30 minutes is used as the lifetime until
+ * someone confirms how long a cached prefix really lasts. For Nemotron on OpenRouter/NVIDIA no lifetime is known to us,
+ * so ms is null and decide() falls back to the warm/cold flag.
+ */
+export const CACHE_LIFETIME_MS: Record<string, { ms: number | null; source: string; status: "to confirm" }> = {
+  openai: { ms: 30 * 60 * 1000, source: "https://developers.openai.com/api/docs/pricing", status: "to confirm" },
+  openrouter: { ms: null, source: "https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b (no lifetime stated)", status: "to confirm" },
+  nvidia: { ms: null, source: "https://build.nvidia.com/ (no lifetime stated)", status: "to confirm" },
+};
+
 export interface ModelPrice {
   provider: string;
   id: string;
