@@ -1,9 +1,9 @@
-# policy.yaml version 1
+# policy.yaml version 2
 # JSON plus # comments, which is valid YAML. The loader strips comments and
 # JSON.parse's the rest. It does not accept arbitrary YAML.
 # Human mirror: POLICY.md. Change both in the same commit.
 {
-  "version": 1,
+  "version": 2,
   "engine": "rules",
   "models": {
     "higher": {
@@ -47,6 +47,8 @@
     "no-switch-cooldown",
     "no-switch-failure",
     "no-switch-floor-holds",
-    "no-switch-same"
+    "no-switch-same",
+    "switch-back-on-error",
+    "no-switch-target-failing"
   ]
 }

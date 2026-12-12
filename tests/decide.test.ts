@@ -5,12 +5,13 @@ import { decide } from "../plugin/src/core/decide.ts";
 import { heuristicEngine } from "../plugin/src/core/engines/heuristicEngine.ts";
 import { rulesEngine } from "../plugin/src/core/engines/rulesEngine.ts";
 import { floorsAreValid, loadPolicy } from "../plugin/src/core/policy.ts";
+import { modelKey } from "../plugin/src/core/types.ts";
 import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 
 const policy = loadPolicy();
 
 test("the checked-in policy is valid and versioned", () => {
-  assert.equal(policy.version, 1);
+  assert.equal(policy.version, 2);
   assert.equal(policy.floorsValid, true);
   assert.equal(policy.engine, "rules");
 });
@@ -237,4 +238,62 @@ test("every rule id in the policy file is named in POLICY.md", () => {
   for (const rule of policy.rules) {
     assert.ok(md.includes(`rule_id: ${rule}`), rule);
   }
+});
+
+test("a failed first call after a switch sends the next call back, with the error on the record", () => {
+  const message = "400 Function call is missing a thought_signature";
+  const decision = decide(
+    session({ current: HIGHER_MODEL, keySlot: "google#0", switchError: { previous: LOWER_MODEL, message } }),
+    { engine: stub(HIGHER_MODEL, 0.99), policy },
+  );
+  assert.equal(decision.ruleId, "switch-back-on-error");
+  assert.equal(decision.action, "switch");
+  assert.equal(decision.model.id, LOWER_MODEL.id);
+  assert.equal(decision.error, message);
+  assert.equal(decision.switchLosses.length, 3);
+});
+
+test("going back wins over a floor, because the floored model is the one that failed", () => {
+  const decision = decide(
+    session({
+      current: HIGHER_MODEL,
+      paths: ["auth/login.ts"],
+      keySlot: "google#0",
+      switchError: { previous: LOWER_MODEL, message: "400" },
+    }),
+    { engine: stub(HIGHER_MODEL), policy },
+  );
+  assert.equal(decision.ruleId, "switch-back-on-error");
+  assert.equal(decision.model.tier, "lower");
+});
+
+test("a target marked failing is refused for the rest of the session, floor or not", () => {
+  const failedTargets = [modelKey(HIGHER_MODEL)];
+  for (const over of [{ paths: ["payments/charge.ts"] }, { lastStatus: 413 }, { lastLatencyMs: 30_000 }, {}]) {
+    const decision = decide(session({ failedTargets, ...over }), { engine: stub(HIGHER_MODEL, 0.99), policy });
+    assert.equal(decision.ruleId, "no-switch-target-failing", JSON.stringify(over));
+    assert.equal(decision.action, "stay");
+    assert.equal(decision.model.tier, "lower");
+    assert.deepEqual(decision.switchLosses, []);
+  }
+});
+
+test("a failing mark does not block going back to a model that worked", () => {
+  const decision = decide(
+    session({
+      current: HIGHER_MODEL,
+      keySlot: "google#0",
+      failedTargets: [modelKey(HIGHER_MODEL)],
+      switchError: { previous: LOWER_MODEL, message: "400" },
+    }),
+    { engine: stub(LOWER_MODEL), policy },
+  );
+  assert.equal(decision.ruleId, "switch-back-on-error");
+});
+
+test("rule ids in decide.ts and policy.yaml are the same set", () => {
+  const src = readFileSync(new URL("../plugin/src/core/decide.ts", import.meta.url), "utf8");
+  const used = new Set([...src.matchAll(/"((?:no-switch|step-up|step-down|switch-back|pinned|routing|stay-on|floor)[a-z-]*)"/g)].map((m) => m[1]));
+  for (const rule of used) assert.ok(policy.rules.includes(rule), `${rule} is in code but not in policy.yaml`);
+  for (const rule of policy.rules) assert.ok(src.includes(`"${rule}"`), `${rule} is in policy.yaml but not in code`);
 });

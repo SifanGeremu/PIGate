@@ -18,3 +18,5 @@
 - Sensitive paths that are neither under `auth/` or `payments/` nor marked `TURN: review|plan` get no floor.
 - Configs A and B skip floors on purpose.
 - The receipt's pinned baseline is a reprice of the same tokens, not a run of config A.
+- The switch-back rule (`switch-back-on-error`) is tested against a fake Pi only. That the real Pi 1.9.1 sends one more request after `agent_before_settle` returns `continue: true` plus a `context_edit` that drops the errored message is read from Pi's docs and source, not yet seen in a run. A run has to show it.
+- Going back after an error can leave a floor unmet for the rest of the session. If a floor wanted the higher model and the higher model is the one that failed, the session finishes on the lower model.

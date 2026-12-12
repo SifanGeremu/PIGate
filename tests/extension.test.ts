@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { CALL, FAILED, USER, fakePi } from "./fakepi.ts";
+
+const GEMINI = "gemini-4-hydrogen";
+const ERROR = "400 Function call is missing a thought_signature";
+
+async function failedCallAfterSwitch() {
+  const pi = fakePi();
+  pi.fire("session_start");
+  pi.ctx.entries = [USER];
+  await pi.fire("turn_start", { turnIndex: 0 });
+  assert.equal(pi.setModelCalls.at(-1)?.id, GEMINI, "the first call switched up");
+  pi.ctx.entries = [USER, FAILED];
+  pi.fire("message_end", { message: { role: "assistant", stopReason: "error", errorMessage: ERROR, usage: { input: 0, output: 0 } } });
+  return pi;
+}
+
+test("a 400 on the first call after a switch: drop the failed message, go back, mark the target", async () => {
+  const pi = await failedCallAfterSwitch();
+  const settle = pi.fire("agent_before_settle", { entries: [] }) as { continue: boolean; entries: { type: string; targetId: string; replacement: null }[] };
+  assert.equal(settle.continue, true);
+  assert.deepEqual(settle.entries, [{ type: "context_edit", targetId: "a2", replacement: null }]);
+  assert.equal(pi.fire("agent_before_settle", { entries: [] }), undefined, "one continuation only");
+
+  await pi.fire("turn_start", { turnIndex: 1 });
+  assert.equal(pi.setModelCalls.at(-1)?.provider, "openrouter", "went back to the previous model");
+  const [failed, back] = pi.traces();
+  assert.equal(failed.error, ERROR);
+  assert.equal(back.rule_id, "switch-back-on-error");
+  assert.equal(back.error, ERROR);
+  assert.equal(back.model.provider, "openrouter");
+
+  pi.fire("message_end", { message: { role: "assistant", stopReason: "stop", usage: { input: 10, output: 2 } } });
+  await pi.fire("turn_start", { turnIndex: 2 });
+  assert.equal(pi.traces()[2].rule_id, "no-switch-target-failing");
+  assert.equal(pi.setModelCalls.length, 2, "no third switch");
+});
+
+test("a failed call that was not the first after a switch does not trigger the rule", async () => {
+  const pi = fakePi();
+  pi.fire("session_start");
+  pi.ctx.entries = [{ ...USER, message: { role: "user", content: "fix a typo in the readme" } }];
+  await pi.fire("turn_start", { turnIndex: 0 });
+  assert.equal(pi.setModelCalls.length, 0);
+  pi.fire("message_end", { message: { role: "assistant", stopReason: "error", errorMessage: "boom", usage: { input: 0, output: 0 } } });
+  assert.equal(pi.fire("agent_before_settle", { entries: [] }), undefined);
+  assert.equal(pi.traces()[0].error, "boom");
+});
+
+test("a failed call does not mark the cache warm", async () => {
+  const pi = await failedCallAfterSwitch();
+  await pi.fire("turn_start", { turnIndex: 1 });
+  assert.equal(pi.traces()[1].cache, "cold");
+});
+
+test("the plugin does not edit Pi's request, and has no signature code", async () => {
+  const pi = fakePi();
+  pi.fire("session_start");
+  pi.ctx.entries = [USER, CALL];
+  await pi.fire("turn_start", { turnIndex: 1 });
+  const payload = { messages: [{ role: "user", content: "hi" }] };
+  assert.equal(pi.fire("before_provider_request", { payload }), undefined);
+  const files = execFileSync("find", ["plugin/src", "-name", "*.ts"], { encoding: "utf8" }).trim().split("\n");
+  for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /skip_thought|thoughtSignature|thought_signature/i, file);
+});

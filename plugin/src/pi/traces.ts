@@ -29,6 +29,7 @@ export const TRACE_FIELDS = [
   "cache",
   "compacted",
   "prefix_known",
+  "error",
 ] as const;
 
 export interface UsageReport {
@@ -65,6 +66,8 @@ export interface TraceRecord {
   cache: Decision["cache"];
   compacted: boolean;
   prefix_known: boolean;
+  /** Provider error text: the one that caused this decision, or the one this call returned. */
+  error: string | null;
 }
 
 export function traceFromDecision(
@@ -98,6 +101,7 @@ export function traceFromDecision(
     cache: decision.cache,
     compacted: decision.compacted,
     prefix_known: decision.prefixKnown,
+    error: decision.error,
   };
   assertTrace(record);
   return record;

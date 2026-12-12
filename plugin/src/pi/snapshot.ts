@@ -41,3 +41,37 @@ export function userTextFromEntries(entries: unknown): string {
   }
   return parts.join("\n");
 }
+
+function messageOf(entry: unknown): { role?: string; content?: unknown; stopReason?: string } | null {
+  if (!entry || typeof entry !== "object") return null;
+  const record = entry as { message?: unknown };
+  const message = record.message ?? entry;
+  return message && typeof message === "object" ? (message as { role?: string; content?: unknown; stopReason?: string }) : null;
+}
+
+/** True when the history has any tool call or tool result. */
+export function toolCallsIn(entries: unknown): boolean {
+  if (!Array.isArray(entries)) return false;
+  return entries.some((entry) => {
+    const message = messageOf(entry);
+    if (message?.role === "toolResult") return true;
+    return (
+      message?.role === "assistant" &&
+      Array.isArray(message.content) &&
+      message.content.some((part) => part && typeof part === "object" && (part as { type?: string }).type === "toolCall")
+    );
+  });
+}
+
+/** Entry id of the newest assistant message that ended in a provider error. */
+export function lastErrorEntryId(entries: unknown): string | null {
+  if (!Array.isArray(entries)) return null;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const message = messageOf(entries[i]);
+    if (message?.role === "assistant" && message.stopReason === "error") {
+      const id = (entries[i] as { id?: unknown }).id;
+      return typeof id === "string" ? id : null;
+    }
+  }
+  return null;
+}

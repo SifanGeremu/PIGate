@@ -1,6 +1,6 @@
 # Routing policy
 
-Version **1**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
+Version **2**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
 
 ## Models
 
@@ -88,6 +88,16 @@ These do not change the model inside the failed request. The next turn does.
 | 503 | Two retries (200ms, then 400ms), then the next key, then the other provider. |
 
 Gemini limits are per Google project, so extra keys in one project share one quota. Extra OpenRouter keys may not raise the free-tier cap.
+
+## First call after a switch fails
+
+If the first call after a switch returns a provider error, any status, the next call goes back to the model that was there before. `rule_id: switch-back-on-error`
+
+The model that failed is marked failing for the rest of the session. Best does not pick it as a switch target again. A switch to it is refused. `rule_id: no-switch-target-failing`
+
+The trace record for the call that goes back carries the provider's error text, and so does the record of the failed call. This rule runs before the engine, the floors, and the price checks, because the target is down. If the model it goes back to is the lower tier and a floor wanted the higher tier, the floor is not met for the rest of that session. That is a known gap. Going back is not a second step up, so it is not blocked by the failing mark. If the model it goes back to fails its own first call, nothing goes back again.
+
+The plugin does not edit Pi's request to repair the error. The only change to Pi's session is that the failed message is dropped from the context so the next call can be sent.
 
 ## What a switch loses
 

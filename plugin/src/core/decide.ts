@@ -6,6 +6,7 @@ import { applyFloors, loadPolicy, type Policy } from "./policy.ts";
 import {
   SWITCH_LOSSES,
   engineInputFrom,
+  modelKey,
   sameModel,
   type CostEstimate,
   type Decision,
@@ -55,6 +56,7 @@ function finish(
     reason: string;
     stay: CostEstimate;
     switchTo: CostEstimate;
+    error?: string;
   },
 ): Decision {
   const switching = fields.action === "switch" && !sameModel(fields.model, session.current);
@@ -78,6 +80,7 @@ function finish(
     keySlot: session.keySlot,
     actualUsd: 0,
     subtaskSpec: null,
+    error: fields.error ?? null,
   };
 }
 
@@ -114,10 +117,40 @@ function stepUpPays(policy: Policy, suggestion: Suggestion, stayUsd: number, swi
 }
 
 /**
- * Engine, then floors, then switch economics.
+ * Engine, then floors, then switch economics, then the switch guards.
  * A throw stays on the current model. A broken floor steps up to higher.
  */
 export function decide(session: Session, options: DecideOptions = {}): Decision {
+  return guardSwitch(session, decideCore(session, options));
+}
+
+/** Why a switch must not happen, or null. */
+function blockedSwitch(session: Session, decision: Decision): { ruleId: string; reason: string } | null {
+  if (session.failedTargets.includes(modelKey(decision.model))) {
+    return {
+      ruleId: "no-switch-target-failing",
+      reason: `${modelKey(decision.model)} failed its first call after an earlier switch; it is not a target again this session`,
+    };
+  }
+  return null;
+}
+
+/** Runs on every decision, whichever rule asked for the switch. Going back after an error is exempt. */
+function guardSwitch(session: Session, decision: Decision): Decision {
+  if (decision.action !== "switch" || decision.ruleId === "switch-back-on-error") return decision;
+  const blocked = blockedSwitch(session, decision);
+  if (!blocked) return decision;
+  return {
+    ...decision,
+    ruleId: blocked.ruleId,
+    action: "stay",
+    model: session.current,
+    switchLosses: [],
+    reason: `${blocked.reason} (was ${decision.ruleId})`,
+  };
+}
+
+function decideCore(session: Session, options: DecideOptions = {}): Decision {
   let policy: Policy;
   try {
     policy = options.policy ?? loadPolicy();
@@ -137,6 +170,9 @@ export function decide(session: Session, options: DecideOptions = {}): Decision 
   }
   if (session.mode === "B") {
     return pinned(session, policy, "pinned-lower", policy.models.lower, "config B pins the lower model");
+  }
+  if (session.switchError) {
+    return switchBack(session, policy, session.switchError);
   }
 
   if (!policy.floorsValid) {
@@ -226,6 +262,32 @@ function floorFailClosed(session: Session, policy: Policy, engineId = "none", su
     reason: "a required floor is missing or lowered; using the higher tier",
     stay,
     switchTo,
+  });
+}
+
+/** The first call after a switch returned a provider error. Go back to the model that worked. */
+function switchBack(session: Session, policy: Policy, failure: NonNullable<Session["switchError"]>): Decision {
+  const back = failure.previous;
+  let stay = invalidEstimate(session.current, cacheOf(session));
+  let switchTo = invalidEstimate(back, "cold");
+  try {
+    stay = quote(session.current, session, cacheOf(session), policy.expectedOutputTokens);
+    switchTo = quote(back, session, "cold", policy.expectedOutputTokens);
+  } catch {
+    // Go back anyway. A missing price must not keep us on a model that just failed.
+  }
+  return finish(session, policy, {
+    ruleId: "switch-back-on-error",
+    action: sameModel(back, session.current) ? "stay" : "switch",
+    model: back,
+    effort: back.tier === "higher" ? "high" : "medium",
+    engineId: "none",
+    engineOutput: null,
+    floorApplied: false,
+    reason: `first call on ${modelKey(session.current)} after a switch failed; back to ${modelKey(back)} and ${modelKey(session.current)} is marked failing`,
+    stay,
+    switchTo,
+    error: failure.message,
   });
 }
 

@@ -2,13 +2,13 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decide } from "../core/decide.ts";
 import { priceFor } from "../core/cost.ts";
-import type { ModelRef, RouteMode, Session } from "../core/types.ts";
+import { modelKey, type ModelRef, type RouteMode, type Session } from "../core/types.ts";
 import { HIGHER_MODEL, LOWER_MODEL } from "../core/engines/models.ts";
 import { EMPTY_ERROR_STATE, nextErrorAction, type ErrorState } from "../keys/errors.ts";
 import { applyCurrentKey, loadPool, providerForModel, rotate } from "../keys/pool.ts";
 import { actualUsd, referenceUsd } from "../prices.ts";
 import { buildReceipt, formatReceipt } from "./receipt.ts";
-import { pathsIn, turnClassIn, userTextFromEntries } from "./snapshot.ts";
+import { lastErrorEntryId, pathsIn, toolCallsIn, turnClassIn, userTextFromEntries } from "./snapshot.ts";
 import { applySubtaskSpec, findSubtaskSpec } from "./subtask.ts";
 import { compactionMarks, rebindAfterKeyRotation, toolFailedFromEvent } from "./signals.ts";
 import { traceFromDecision, usageFromUnknown, writeTraces, type TraceRecord } from "./traces.ts";
@@ -50,6 +50,9 @@ export default function pigate(pi: PiApi) {
   let openId: string | null = null;
   let seenCompactions = 0;
   let rebindKey = false;
+  let failedTargets: string[] = [];
+  let pendingFallback: { previous: ModelRef; message: string } | null = null;
+  let fallbackKicked = false;
   const taskId = process.env.PIGATE_TASK_ID || "local";
   const tracePath = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.jsonl`);
 
@@ -86,6 +89,9 @@ export default function pigate(pi: PiApi) {
     openId = null;
     seenCompactions = 0;
     rebindKey = false;
+    failedTargets = [];
+    pendingFallback = null;
+    fallbackKicked = false;
   });
 
   function markCompacted() {
@@ -130,7 +136,12 @@ export default function pigate(pi: PiApi) {
       sinceStepUp,
       referenceSpendUsd,
       keySlot,
+      failedTargets,
+      switchError: pendingFallback,
+      toolCallsInHistory: toolCallsIn(entries),
     };
+    pendingFallback = null;
+    fallbackKicked = false;
     let decision;
     try {
       decision = decide(session);
@@ -227,12 +238,22 @@ export default function pigate(pi: PiApi) {
   });
 
   pi.on("message_end", (event) => {
-    const message = (event as { message?: { role?: string; usage?: unknown } }).message;
+    const message = (event as { message?: { role?: string; usage?: unknown; stopReason?: string; errorMessage?: string } }).message;
     if (message?.role !== "assistant" || !openId) return;
     const usage = usageFromUnknown(message.usage);
     const record = records.find((item) => item.decision_id === openId);
     if (!record) return;
     if (callStarted) lastLatencyMs = Date.now() - callStarted;
+    const failedCall = message.stopReason === "error";
+    if (failedCall) {
+      record.error = (message.errorMessage ?? "provider error").slice(0, 2000);
+      // First call after a switch failed: remember it, and go back on the next call.
+      if (record.action === "switch" && record.rule_id !== "switch-back-on-error") {
+        const key = modelKey(record.model);
+        if (!failedTargets.includes(key)) failedTargets.push(key);
+        pendingFallback = { previous: record.previous_model, message: record.error };
+      }
+    }
     if (usage) {
       record.usage = usage;
       record.actual_usd = actualUsd();
@@ -242,10 +263,23 @@ export default function pigate(pi: PiApi) {
       } catch {
         record.reference_usd = null;
       }
-      cache = "warm";
-      compacted = false;
+      if (!failedCall) {
+        cache = "warm";
+        compacted = false;
+      }
     }
     writeTraces(tracePath, records);
+  });
+
+  // A 400 is not retried, so the run would end here. Drop the failed message from the
+  // context and ask for one more request; the next turn_start sends it back to the old model.
+  pi.on("agent_before_settle", (event, ctx) => {
+    if (!pendingFallback || fallbackKicked) return undefined;
+    const id = lastErrorEntryId(ctx.sessionManager?.getEntries?.());
+    if (!id) return undefined;
+    fallbackKicked = true;
+    const entries = (event as { entries?: unknown[] }).entries ?? [];
+    return { entries: [...entries, { type: "context_edit", targetId: id, replacement: null }], continue: true };
   });
 
   pi.on("agent_end", (_event, ctx) => {

@@ -23,6 +23,9 @@ export function session(over: Partial<Session> = {}): Session {
     sinceStepUp: 3,
     referenceSpendUsd: 0,
     keySlot: "openrouter#0",
+    failedTargets: [],
+    switchError: null,
+    toolCallsInHistory: false,
     ...over,
   };
 }

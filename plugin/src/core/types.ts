@@ -35,6 +35,12 @@ export interface Session {
   sinceStepUp: number;
   referenceSpendUsd: number;
   keySlot: string;
+  /** Models (`provider/id`) that failed on their first call after a switch. Never a switch target again this session. */
+  failedTargets: string[];
+  /** Set for one turn after the first call following a switch returned a provider error. */
+  switchError: { previous: ModelRef; message: string } | null;
+  /** Any tool call or tool result in the main-session history. */
+  toolCallsInHistory: boolean;
 }
 
 export interface Suggestion {
@@ -78,6 +84,8 @@ export interface Decision {
   keySlot: string;
   actualUsd: 0;
   subtaskSpec: string | null;
+  /** The provider error that caused this decision, when one did. */
+  error: string | null;
 }
 
 /** What an engine is allowed to see. No floors, no prices, no rule ids. */
