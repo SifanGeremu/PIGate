@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run one configuration on every id in HELDOUT.md.
+# Run one configuration on every id in HELDOUT.md, or on one id if a second argument is given.
+# The id must be listed in HELDOUT.md. A and B decision traces go next to their run, never into traces/.
 # Stops if PREDICTIONS.md is not committed, or if HELDOUT.md is missing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,7 +19,8 @@ if [ -n "${PIGATE_TUNING:-}" ] || ! { [ -z "${PIGATE_ENGINE:-}" ] || [ "$PIGATE_
   exit 1
 fi
 
-CONFIG="${1:?usage: scripts/run-heldout.sh A|B|Best}"
+CONFIG="${1:?usage: scripts/run-heldout.sh A|B|Best [id]}"
+ONLY="${2:-}"
 case "$CONFIG" in
   A) MODEL="google/gemini-4-hydrogen"; MODE="A" ;;
   B) MODEL="openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"; MODE="B" ;;
@@ -38,11 +40,15 @@ mkdir -p "runs/$CONFIG" traces
 while IFS= read -r ID || [ -n "$ID" ]; do
   ID="${ID%%$'\r'}"
   [ -z "$ID" ] && continue
+  [ -n "$ONLY" ] && [ "$ID" != "$ONLY" ] && continue
+  if [ "$MODE" = Best ]; then TRACES="$PWD/traces"; else TRACES="$PWD/runs/$CONFIG/$ID/pigate-traces"; fi
+  mkdir -p "$TRACES"
   case "$ID" in
     */*) TASK="$ID" ;;
     *) TASK="swe-rebench/$ID" ;;
   esac
   harbor run \
+    -y \
     -d swe-rebench/swe-rebench-leaderboard \
     -a pi \
     --ak version=1.9.1 \
@@ -56,5 +62,5 @@ while IFS= read -r ID || [ -n "$ID" ]; do
     --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' \
     --ae 'OPENROUTER_API_KEY=${OPENROUTER_API_KEY}' \
     --ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' \
-    --mounts-json "[{\"type\":\"bind\",\"source\":\"$PWD/plugin\",\"target\":\"/root/.pi/agent/extensions/pigate\"},{\"type\":\"bind\",\"source\":\"$PWD/traces\",\"target\":\"/traces\"}]"
+    --mounts-json "[{\"type\":\"bind\",\"source\":\"$PWD/plugin\",\"target\":\"/root/.pi/agent/extensions/pigate\"},{\"type\":\"bind\",\"source\":\"$TRACES\",\"target\":\"/traces\"}]"
 done < HELDOUT.md
