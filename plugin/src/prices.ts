@@ -68,9 +68,11 @@ export function referenceUsd(
   tokens: { input: number; output: number; cacheRead?: number; cacheWrite?: number },
   price: ModelPrice,
 ): number {
+  // Pi reports `input` WITHOUT the cached tokens: prompt = input + cacheRead + cacheWrite.
+  // Seen in Pi 1.9.1 (pi-ai parseChunkUsage) and in the smoke traces. Do not subtract again.
   const cached = tokens.cacheRead ?? 0;
   const written = tokens.cacheWrite ?? 0;
-  const uncachedInput = Math.max(0, tokens.input - cached);
+  const uncachedInput = tokens.input;
   return (
     (uncachedInput / 1_000_000) * price.inputPerMtok +
     (cached / 1_000_000) * price.cacheReadPerMtok +

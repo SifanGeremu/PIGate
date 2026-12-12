@@ -1,0 +1,78 @@
+{
+  "route": "nvidia",
+  "model": "nvidia/nemotron-3-ultra-550b-a55b",
+  "at": "2026-12-12T09:56:38.234Z",
+  "replay": {
+    "session": "2026-12-12T07-58-45-643Z_01a26942-f589-75a1-bc1b-2ac91f52fcc4.jsonl",
+    "messages": 40,
+    "prompt_tokens_openrouter_reported": 32960
+  },
+  "results": [
+    {
+      "label": "small",
+      "status": 200,
+      "seconds": 1.3,
+      "headers": {
+        "x-request-id": "83f68582-37a0-4f47-ae4d-502cb0a799ae"
+      },
+      "usage": {
+        "prompt_tokens": 19,
+        "completion_tokens": 13,
+        "total_tokens": 32,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 9
+        }
+      },
+      "finish_reason": "stop",
+      "tool_calls": 0,
+      "error": null
+    },
+    {
+      "label": "replay-33k-with-tools",
+      "status": 200,
+      "seconds": 8,
+      "headers": {
+        "x-request-id": "db910429-81cb-4333-b189-c6e900dffacb"
+      },
+      "usage": {
+        "prompt_tokens": 28070,
+        "completion_tokens": 305,
+        "total_tokens": 28375,
+        "prompt_tokens_details": {
+          "cached_tokens": 26304
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 19
+        }
+      },
+      "finish_reason": "tool_calls",
+      "tool_calls": 1,
+      "error": null
+    },
+    {
+      "label": "replay-again",
+      "status": 200,
+      "seconds": 9.8,
+      "headers": {
+        "x-request-id": "f6858ec9-248b-47af-8d6d-ac1fcd9c7361"
+      },
+      "usage": {
+        "prompt_tokens": 28070,
+        "completion_tokens": 305,
+        "total_tokens": 28375,
+        "prompt_tokens_details": {
+          "cached_tokens": 26304
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 19
+        }
+      },
+      "finish_reason": "tool_calls",
+      "tool_calls": 1,
+      "error": null
+    }
+  ]
+}

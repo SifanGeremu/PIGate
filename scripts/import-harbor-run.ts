@@ -17,12 +17,15 @@ if (!config || !taskId || !jobDir || !["A", "B", "Best"].includes(config)) {
 }
 
 const files = walk(resolve(jobDir));
-const rewardFile = files.find((path) => path.endsWith("reward.json") || path.endsWith("result.json"));
-const usageFile = files.find((path) => path.endsWith("trajectory.json")) ?? rewardFile;
-if (!rewardFile && !usageFile) {
-  console.error(`no result.json, reward.json, or trajectory.json under ${jobDir}`);
+// One trial: the folder that holds agent/trajectory.json. Its result.json has the tokens and the reward.
+const trajectoryFile = files.find((path) => path.endsWith(join("agent", "trajectory.json")));
+if (!trajectoryFile) {
+  console.error(`no agent/trajectory.json under ${jobDir}`);
   process.exit(1);
 }
+const trial = resolve(trajectoryFile, "..", "..");
+const result = JSON.parse(readFileSync(join(trial, "result.json"), "utf8")) as { agent_result?: Record<string, unknown>; verifier_result?: { rewards?: { reward?: number } } };
+const trajectory = JSON.parse(readFileSync(trajectoryFile, "utf8")) as { final_metrics?: { extra?: { cache_write_tokens?: number } } };
 
 let passed: boolean | null = null;
 let input = 0;
@@ -31,22 +34,19 @@ let cacheRead = 0;
 let cacheWrite = 0;
 let sawTokens = false;
 
-for (const path of [rewardFile, usageFile]) {
-  if (!path) continue;
-  const json = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
-  if (typeof json.reward === "number") passed = json.reward > 0;
-  if (typeof json.passed === "boolean") passed = json.passed;
-  if (path !== usageFile) continue;
-  const usage = (json.usage ?? json.metrics ?? json) as Record<string, unknown>;
-  const inTok = num(usage.n_input_tokens, usage.input_tokens, usage.input);
-  const outTok = num(usage.n_output_tokens, usage.output_tokens, usage.output);
-  if (inTok !== null && outTok !== null) {
-    input = inTok;
-    output = outTok;
-    cacheRead = num(usage.n_cache_tokens, usage.cache_read_tokens, usage.cacheRead) ?? 0;
-    cacheWrite = num(usage.cache_write_tokens, usage.cacheWrite) ?? 0;
-    sawTokens = true;
-  }
+const reward = result.verifier_result?.rewards?.reward;
+if (typeof reward === "number") passed = reward > 0;
+// Harbor's n_input_tokens counts cached tokens too. The trace and the price formula use Pi's way:
+// input leaves out cache reads and writes, so take them out here.
+const agent = result.agent_result ?? {};
+const total = num(agent.n_input_tokens);
+const outTok = num(agent.n_output_tokens);
+if (total !== null && outTok !== null) {
+  cacheRead = num(agent.n_cache_tokens) ?? 0;
+  cacheWrite = num(trajectory.final_metrics?.extra?.cache_write_tokens) ?? 0;
+  input = Math.max(0, total - cacheRead - cacheWrite);
+  output = outTok;
+  sawTokens = true;
 }
 
 if (passed === null || !sawTokens) {
