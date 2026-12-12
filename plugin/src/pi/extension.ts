@@ -1,12 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decide } from "../core/decide.ts";
+import { decideEscalation } from "../core/escalate.ts";
 import { priceFor } from "../core/cost.ts";
 import { modelKey, type ModelRef, type RouteMode, type Session } from "../core/types.ts";
 import { HIGHER_MODEL, LOWER_MODEL } from "../core/engines/models.ts";
 import { EMPTY_ERROR_STATE, nextErrorAction, type ErrorState } from "../keys/errors.ts";
 import { applyCurrentKey, loadPool, providerForModel, rotate } from "../keys/pool.ts";
 import { actualUsd, referenceUsd } from "../prices.ts";
+import { runSubtask } from "./escalate.ts";
 import { buildReceipt, formatReceipt } from "./receipt.ts";
 import { lastErrorEntryId, pathsIn, toolCallsIn, turnClassIn, userTextFromEntries } from "./snapshot.ts";
 import { applySubtaskSpec, findSubtaskSpec } from "./subtask.ts";
@@ -18,9 +20,12 @@ interface PiApi {
   registerCommand(name: string, options: { description: string; handler: (args: string, ctx: Ctx) => Promise<void> | void }): void;
   setModel(model: unknown): Promise<boolean>;
   setThinkingLevel(level: string): void;
+  registerTool(tool: unknown): void;
+  appendUsage?(record: unknown): void;
 }
 
 interface Ctx {
+  cwd?: string;
   model?: { provider?: string; id?: string } | null;
   modelRegistry?: { find?: (provider: string, id: string) => unknown };
   ui?: { notify?: (message: string, level?: string) => void };
@@ -54,6 +59,7 @@ export default function pigate(pi: PiApi) {
   let pendingFallback: { previous: ModelRef; message: string } | null = null;
   let fallbackKicked = false;
   const taskId = process.env.PIGATE_TASK_ID || "local";
+  const piCommand = process.env.PIGATE_PI_COMMAND || undefined; // tests only: a fake Pi for the sub-task
   const tracePath = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.jsonl`);
 
   function mode(): RouteMode {
@@ -102,8 +108,7 @@ export default function pigate(pi: PiApi) {
   pi.on("session_before_compact", markCompacted);
   pi.on("session_compact", markCompacted);
 
-  pi.on("turn_start", async (_event, ctx) => {
-    const event = _event as { turnIndex?: number };
+  function snapshot(ctx: Ctx, turnIndex: number): Session {
     const entries = ctx.sessionManager?.getEntries?.() ?? [];
     const marks = compactionMarks(entries);
     if (marks > seenCompactions) {
@@ -116,8 +121,8 @@ export default function pigate(pi: PiApi) {
     const current = currentModel(ctx);
     const provider = providerForModel(current.provider);
     const keySlot = provider ? applyCurrentKey(pool, provider) : `${current.provider}#none`;
-    const session: Session = {
-      turnIndex: event.turnIndex ?? records.length,
+    return {
+      turnIndex,
       mode: mode(),
       routingEnabled,
       current,
@@ -140,6 +145,14 @@ export default function pigate(pi: PiApi) {
       switchError: pendingFallback,
       toolCallsInHistory: toolCallsIn(entries),
     };
+  }
+
+  pi.on("turn_start", async (_event, ctx) => {
+    const event = _event as { turnIndex?: number };
+    const entries = ctx.sessionManager?.getEntries?.() ?? [];
+    const taskText = userTextFromEntries(entries);
+    const session = snapshot(ctx, event.turnIndex ?? records.length);
+    const current = session.current;
     pendingFallback = null;
     fallbackKicked = false;
     let decision;
@@ -288,6 +301,69 @@ export default function pigate(pi: PiApi) {
     writeFileSync(path, `${JSON.stringify(receipt, null, 2)}\n`);
     say(ctx, formatReceipt(receipt));
   });
+
+
+  async function escalate(spec: string, signal: AbortSignal | undefined, ctx: Ctx): Promise<string> {
+    const session: Session = { ...snapshot(ctx, records.length), switchError: null };
+    let decision;
+    try {
+      decision = decideEscalation(session, spec);
+    } catch (error) {
+      decision = decide({ ...session, routingEnabled: false });
+      decision = { ...decision, ruleId: "stay-on-error", action: "stay" as const, reason: `escalate threw: ${(error as Error).message}` };
+    }
+    const record = traceFromDecision(decision, {
+      decisionId: `${taskId}-${records.length + 1}`,
+      ts: new Date().toISOString(),
+      taskId,
+      turnIndex: session.turnIndex,
+    });
+    records.push(record);
+    writeTraces(tracePath, records);
+    if (decision.action !== "subtask") {
+      return `Escalation refused (${decision.ruleId}): ${decision.reason}. Keep working on this yourself.`;
+    }
+    const result = await runSubtask(spec, decision.model, { cwd: ctx.cwd ?? process.cwd(), signal, taskId, command: piCommand });
+    record.usage = result.usage;
+    record.error = result.error;
+    if (result.usage) {
+      record.actual_usd = actualUsd();
+      record.reference_usd = referenceUsd(result.usage, priceFor(record.model));
+      referenceSpendUsd += record.reference_usd;
+      try {
+        pi.appendUsage?.({ kind: "subagent", provider: record.model.provider, model: record.model.id, note: "pigate sub-task" });
+      } catch {
+        // Usage is already in the trace. Pi's own footer total is a convenience.
+      }
+    }
+    writeTraces(tracePath, records);
+    const failure = result.error ? `\n\n(sub-task problem: ${result.error})` : "";
+    return `${result.text || "(the sub-task returned no text)"}${failure}`;
+  }
+
+  if (mode() === "Best" && process.env.PIGATE_SUBTASK !== "1") {
+    pi.registerTool({
+      name: "escalate",
+      label: "Escalate",
+      description:
+        "Hand one self-contained sub-task to a stronger model that starts with a fresh context. " +
+        "It sees only the spec you write, not this conversation, so name the files, the change wanted, and how to check it. " +
+        "The router may refuse. The answer comes back as text; the sub-task can edit files in the working directory.",
+      promptSnippet: "Hand a self-contained sub-task to a stronger model with a fresh context",
+      promptGuidelines: [
+        "Use escalate only after repeated failed attempts at the same problem, and write the spec so it can be done without this conversation.",
+      ],
+      parameters: {
+        type: "object",
+        properties: { spec: { type: "string", description: "The full written spec for the sub-task." } },
+        required: ["spec"],
+      },
+      async execute(_id: string, params: { spec?: string }, signal: AbortSignal | undefined, _update: unknown, ctx: Ctx) {
+        const text = await escalate(String(params?.spec ?? ""), signal, ctx);
+        return { content: [{ type: "text", text }], details: undefined };
+      },
+    });
+  }
 
   pi.registerCommand("route", {
     description: "Show the latest routing decisions",

@@ -31,7 +31,7 @@ function cacheOf(session: Session): "warm" | "cold" {
   return session.compacted ? "cold" : session.cache;
 }
 
-function quote(model: ModelRef, session: Session, cache: "warm" | "cold", outputTokens: number): CostEstimate {
+export function quote(model: ModelRef, session: Session, cache: "warm" | "cold", outputTokens: number): CostEstimate {
   return estimate({
     price: priceFor(model),
     model,

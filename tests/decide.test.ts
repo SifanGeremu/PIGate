@@ -291,9 +291,9 @@ test("a failing mark does not block going back to a model that worked", () => {
   assert.equal(decision.ruleId, "switch-back-on-error");
 });
 
-test("rule ids in decide.ts and policy.yaml are the same set", () => {
-  const src = readFileSync(new URL("../plugin/src/core/decide.ts", import.meta.url), "utf8");
-  const used = new Set([...src.matchAll(/"((?:no-switch|step-up|step-down|switch-back|pinned|routing|stay-on|floor)[a-z-]*)"/g)].map((m) => m[1]));
+test("rule ids in the core code and policy.yaml are the same set", () => {
+  const src = ["decide.ts", "escalate.ts"].map((f) => readFileSync(new URL(`../plugin/src/core/${f}`, import.meta.url), "utf8")).join("\n");
+  const used = new Set([...src.matchAll(/"((?:no-switch|no-subtask|subtask-escalate|step-up|step-down|switch-back|pinned|routing|stay-on|floor)[a-z-]*)"/g)].map((m) => m[1]));
   for (const rule of used) assert.ok(policy.rules.includes(rule), `${rule} is in code but not in policy.yaml`);
   for (const rule of policy.rules) assert.ok(src.includes(`"${rule}"`), `${rule} is in policy.yaml but not in code`);
 });

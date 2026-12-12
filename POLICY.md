@@ -64,6 +64,19 @@ This applies to every step-up rule above, floors and provider failures included.
 
 Going back to the previous model after an error, and stepping down, are not blocked by this rule.
 
+## Escalating with a sub-task
+
+In Best, the main session has one tool the plugin adds, `escalate`, with one argument: a written spec. It runs the spec on the higher model in a fresh context: a separate Pi process that sees only the spec, not the conversation, so there are no unsigned tool calls to reject. The sub-task can read and edit files in the working directory. Its answer comes back to the main session as the tool result. Configs A and B do not get the tool.
+
+The model decides whether to call it. The policy decides whether it runs. The engine is asked, floors are applied after it, and the sub-task runs only if the engine or a floor says higher:
+
+- It runs when the main session is on the lower model, the engine or a floor asks for the higher model, the higher model is not marked failing, and the estimated sub-task cost stays under the $5 ceiling. `rule_id: subtask-escalate`
+- Otherwise it is refused, and the tool result says why. The refusal reasons are: routing is off or the config is not Best, the main session is already on the higher model, the higher model is marked failing, the engine does not advise higher, or the ceiling would be passed. `rule_id: no-subtask`
+
+The estimate for a sub-task is one cold call on the higher model with the spec as the prefix (four characters a token) and the usual 512 output tokens. The sub-task can run many calls, so this is a floor, not a forecast. The trace then stores the sub-task's real token counts, summed over its calls, in one record whose action is `subtask`. The switch loss it logs is the main session's history, which the sub-task does not see.
+
+The sub-task's own plugin runs as config A with no tool, and writes its trace to a temp folder, so each call is counted once.
+
 ## Step down
 
 Best leaves the higher model only when all of these are true:

@@ -49,7 +49,7 @@ export interface TraceRecord {
   engine_output: Decision["engineOutput"];
   rule_id: string;
   floor_applied: boolean;
-  action: "stay" | "switch";
+  action: Decision["action"];
   model: Decision["model"];
   effort: Decision["effort"];
   previous_model: Decision["model"];

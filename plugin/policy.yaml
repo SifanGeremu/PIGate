@@ -50,6 +50,8 @@
     "no-switch-same",
     "switch-back-on-error",
     "no-switch-target-failing",
-    "no-switch-tool-history"
+    "no-switch-tool-history",
+    "subtask-escalate",
+    "no-subtask"
   ]
 }
