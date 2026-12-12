@@ -62,7 +62,7 @@ test("the plugin does not edit Pi's request, and has no signature code", async (
   pi.ctx.entries = [USER, CALL];
   await pi.fire("turn_start", { turnIndex: 1 });
   const payload = { messages: [{ role: "user", content: "hi" }] };
-  assert.equal(pi.fire("before_provider_request", { payload }), undefined);
+  assert.equal(await pi.fire("before_provider_request", { payload }), undefined);
   const files = execFileSync("find", ["plugin/src", "-name", "*.ts"], { encoding: "utf8" }).trim().split("\n");
   for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /skip_thought|thoughtSignature|thought_signature/i, file);
 });

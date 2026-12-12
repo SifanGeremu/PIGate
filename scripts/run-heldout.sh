@@ -59,6 +59,7 @@ while IFS= read -r ID || [ -n "$ID" ]; do
     --ae "PIGATE_TASK_ID=$ID" \
     --ae "PIGATE_TRACE_DIR=/traces" \
     --ae "PIGATE_ENGINE=${PIGATE_ENGINE:-rules}" \
+    --ae "PIGATE_GEMINI_RPM=${PIGATE_GEMINI_RPM:-4}" \
     --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' \
     --ae 'OPENROUTER_API_KEY=${OPENROUTER_API_KEY}' \
     --ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' \

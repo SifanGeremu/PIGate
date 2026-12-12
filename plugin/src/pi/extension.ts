@@ -6,6 +6,7 @@ import { priceFor } from "../core/cost.ts";
 import { modelKey, type ModelRef, type RouteMode, type Session } from "../core/types.ts";
 import { HIGHER_MODEL, LOWER_MODEL } from "../core/engines/models.ts";
 import { loadPolicy } from "../core/policy.ts";
+import { makePacer } from "../core/pace.ts";
 import { FAILOVER_RULE, ROUTES, freeRemainingFrom, otherRoute, routeOfModel, startRoute, type Route } from "../core/routes.ts";
 import { EMPTY_ERROR_STATE, nextErrorAction, type ErrorState } from "../keys/errors.ts";
 import { applyCurrentKey, loadPool, providerForModel, rotate } from "../keys/pool.ts";
@@ -69,6 +70,7 @@ export default function pigate(pi: PiApi) {
   let subtasksRun = 0;
   let route: Route = "openrouter"; // which API serves Nemotron right now
   let failedRoutes: Route[] = [];
+  const paceGemini = makePacer(Number(process.env.PIGATE_GEMINI_RPM || 0));
   const taskId = process.env.PIGATE_TASK_ID || "local";
   const preflight = process.env.PIGATE_ROUTE_PREFLIGHT !== "off"; // tests only
   const piCommand = process.env.PIGATE_PI_COMMAND || undefined; // tests only: a fake Pi for the sub-task
@@ -278,7 +280,12 @@ export default function pigate(pi: PiApi) {
     callStarted = Date.now();
   });
 
-  pi.on("before_provider_request", (event) => {
+  pi.on("before_provider_request", async (event, ctx) => {
+    // Only waits. Google's free tier allows 5 requests a minute per model; see DESIGN.md.
+    if (ctx.model?.provider === "google") {
+      const waited = await paceGemini();
+      if (waited > 0) console.log(`pace gemini waited_ms=${waited}`);
+    }
     const payload = (event as { payload?: unknown }).payload;
     const open = records.find((record) => record.decision_id === openId);
     if (!open?.subtask_spec) return undefined;
@@ -397,6 +404,7 @@ export default function pigate(pi: PiApi) {
       ts: new Date().toISOString(),
       taskId,
       turnIndex: session.turnIndex,
+      route: decision.model.tier === "lower" ? route : decision.model.provider,
     });
     records.push(record);
     writeTraces(tracePath, records);
