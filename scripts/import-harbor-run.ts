@@ -6,7 +6,8 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "n
 import { join, resolve } from "node:path";
 import { referenceForConfig, type PricedCall } from "../plugin/src/core/listPrice.ts";
 import { attachOutcome, readTraces } from "../plugin/src/pi/traces.ts";
-import { actualUsd } from "../plugin/src/prices.ts";
+import { HIGHER, actualUsd } from "../plugin/src/prices.ts";
+import { priceFor } from "../plugin/src/core/cost.ts";
 
 const config = process.argv[2];
 const taskId = process.argv[3];
@@ -71,6 +72,8 @@ try {
   console.error((error as Error).message);
   process.exit(1);
 }
+// Spend: A is all OpenAI. B is Nemotron ($0). Best is the sum of its calls, each at its own model's price.
+const actual = config === "A" ? actualUsd({ input, output, cacheRead, cacheWrite }, HIGHER) : calls.reduce((sum, call) => sum + actualUsd(call.usage, priceFor(call.model)), 0);
 let receipt: unknown = null;
 if (config === "Best") {
   const receiptPath = join("traces", `${taskId}.receipt.json`);
@@ -95,7 +98,7 @@ const body: Record<string, unknown> = {
   output_tokens: output,
   cache_read_tokens: cacheRead,
   cache_write_tokens: cacheWrite,
-  actual_usd: actualUsd(),
+  actual_usd: actual,
   reference_usd: reference,
   receipt,
 };

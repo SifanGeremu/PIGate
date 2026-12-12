@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { LOWER, referenceUsd } from "../plugin/src/prices.ts";
+import { HIGHER, LOWER, referenceUsd } from "../plugin/src/prices.ts";
 
 test("the importer reads a real Harbor trial layout and removes cached tokens from input", () => {
   const dir = mkdtempSync(join(tmpdir(), "pigate-import-"));
@@ -24,6 +24,11 @@ test("the importer reads a real Harbor trial layout and removes cached tokens fr
   assert.equal(result.cache_read_tokens, 800);
   assert.equal(result.output_tokens, 100);
   assert.equal(result.reference_usd, referenceUsd({ input: 200, output: 100, cacheRead: 800, cacheWrite: 0 }, LOWER));
+  assert.equal(result.actual_usd, 0, "Nemotron is $0");
+  const a = spawnSync(process.execPath, ["--experimental-strip-types", script, "A", "task-x", join(dir, "job")], { cwd, encoding: "utf8" });
+  assert.equal(a.status, 0, a.stderr);
+  const aResult = JSON.parse(readFileSync(join(cwd, "runs", "A", "task-x", "result.json"), "utf8"));
+  assert.equal(aResult.actual_usd, referenceUsd({ input: 200, output: 100, cacheRead: 800, cacheWrite: 0 }, HIGHER), "OpenAI is tokens at list price, not 0");
 });
 
 test("the importer refuses a run where the provider never answered (zero tokens)", () => {

@@ -30,7 +30,7 @@ limit_error() {
   local job; job=$(latest_job "$1" "$2"); [ -z "$job" ] && return 1
   local f; for f in "$job"*/agent/pi.txt; do
     [ -f "$f" ] || continue
-    grep '"stopReason":"error"' "$f" | tail -1 | grep -qiE 'insufficient_quota|billing|exceeded your current quota|credits|payment' && return 0
+    grep '"stopReason":"error"' "$f" | tail -1 | grep -qiE 'insufficient_quota|billing|exceeded your current quota|payment required|"code":402|402:' && return 0
   done
   return 1
 }
