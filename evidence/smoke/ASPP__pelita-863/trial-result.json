@@ -1,0 +1,164 @@
+{
+    "schema_version": 1,
+    "id": "6b5a8665-89a6-4479-910e-b80282aadfdf",
+    "task_name": "swe-rebench/ASPP__pelita-863",
+    "trial_name": "ASPP__pelita-863__NCHtUtV",
+    "trial_uri": "file:///home/sifan/PIGate/smoke-runs/ASPP__pelita-863/harbor/2026-12-11__22-59-30/ASPP__pelita-863__NCHtUtV",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "ASPP__pelita-863",
+        "ref": "sha256:59891d1a46b6169bd4d22336b98b4644ddddc98f3116bfd8d2ae5c413b3fe355"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "70b341275a870c50bb9fe359cc6abda2d55cf494db23f0c2b01324c61bd2a136",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/ASPP__pelita-863",
+            "ref": "sha256:59891d1a46b6169bd4d22336b98b4644ddddc98f3116bfd8d2ae5c413b3fe355",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "ASPP__pelita-863__NCHtUtV",
+        "trials_dir": "smoke-runs/ASPP__pelita-863/harbor/2026-12-11__22-59-30",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.9.1"
+            },
+            "env": {
+                "PIGATE_MODE": "Best",
+                "PIGATE_TASK_ID": "ASPP__pelita-863",
+                "PIGATE_TRACE_DIR": "/smoke-traces",
+                "PIGATE_ENGINE": "rules",
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/home/sifan/PIGate/plugin",
+                    "target": "/root/.pi/agent/extensions/pigate"
+                },
+                {
+                    "type": "bind",
+                    "source": "/home/sifan/PIGate/smoke-traces",
+                    "target": "/smoke-traces"
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "44421c58-22e6-4fb9-8383-52b94141a36e",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.9.1",
+        "model_info": {
+            "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 24699,
+        "n_cache_tokens": 8768,
+        "n_output_tokens": 1009,
+        "cost_usd": null,
+        "model_usage": {
+            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+                "n_input_tokens": 24699,
+                "n_cache_tokens": 8768,
+                "n_output_tokens": 1009,
+                "cost_usd": null
+            },
+            "google/gemini-4-hydrogen": {
+                "n_input_tokens": 0,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 0,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T19:59:47.597709Z",
+    "finished_at": "2026-12-11T20:33:13.815979Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T19:59:47.659240Z",
+        "finished_at": "2026-12-11T20:29:47.162168Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T20:29:47.162246Z",
+        "finished_at": "2026-12-11T20:32:12.851274Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T20:32:12.851687Z",
+        "finished_at": "2026-12-11T20:32:52.700621Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T20:32:53.208444Z",
+        "finished_at": "2026-12-11T20:32:59.043215Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

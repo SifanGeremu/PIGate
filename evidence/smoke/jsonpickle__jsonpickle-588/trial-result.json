@@ -1,0 +1,158 @@
+{
+    "schema_version": 1,
+    "id": "507769c7-a043-4c0b-891f-d60c5f1ad6d5",
+    "task_name": "swe-rebench/jsonpickle__jsonpickle-588",
+    "trial_name": "jsonpickle__jsonpickle-588__2xE6DX5",
+    "trial_uri": "file:///home/sifan/PIGate/smoke-runs/jsonpickle__jsonpickle-588/harbor/2026-12-12__10-37-17/jsonpickle__jsonpickle-588__2xE6DX5",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "jsonpickle__jsonpickle-588",
+        "ref": "sha256:e93cafba942d5d12e514cb53b6e844f451153246e2875e6b10d861c43d052455"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "7fb64aaa097fcbfb108e8000a860e0ecc72ea5b53b24ece7afc8c5f344371b63",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/jsonpickle__jsonpickle-588",
+            "ref": "sha256:e93cafba942d5d12e514cb53b6e844f451153246e2875e6b10d861c43d052455",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "jsonpickle__jsonpickle-588__2xE6DX5",
+        "trials_dir": "smoke-runs/jsonpickle__jsonpickle-588/harbor/2026-12-12__10-37-17",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.9.1"
+            },
+            "env": {
+                "PIGATE_MODE": "Best",
+                "PIGATE_TASK_ID": "jsonpickle__jsonpickle-588",
+                "PIGATE_TRACE_DIR": "/smoke-traces",
+                "PIGATE_ENGINE": "rules",
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "OPENROUTER_API_KEY": "${OPENROUTER_API_KEY}"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/home/sifan/PIGate/plugin",
+                    "target": "/root/.pi/agent/extensions/pigate"
+                },
+                {
+                    "type": "bind",
+                    "source": "/home/sifan/PIGate/smoke-traces",
+                    "target": "/smoke-traces"
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "a6af48d9-1f35-46b7-9d7b-64eecd2bd9f0",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.9.1",
+        "model_info": {
+            "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 1946905,
+        "n_cache_tokens": 1784288,
+        "n_output_tokens": 13608,
+        "cost_usd": null,
+        "model_usage": {
+            "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+                "n_input_tokens": 1946905,
+                "n_cache_tokens": 1784288,
+                "n_output_tokens": 13608,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T07:37:31.959741Z",
+    "finished_at": "2026-12-12T08:09:56.977172Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T07:37:32.002932Z",
+        "finished_at": "2026-12-12T07:56:01.099930Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T07:56:01.100006Z",
+        "finished_at": "2026-12-12T07:58:44.330411Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T07:58:44.330871Z",
+        "finished_at": "2026-12-12T08:09:36.627672Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T08:09:37.166690Z",
+        "finished_at": "2026-12-12T08:09:42.141796Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

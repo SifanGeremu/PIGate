@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const OUTPUT_DIRS = ["runs", "smoke-runs", "smoke-traces", "traces"] as const;
+const OUTPUT_DIRS = ["runs", "smoke-runs", "smoke-traces", "traces", "evidence"] as const;
 
 const KEY_ASSIGNMENT =
   /(?:GEMINI_API_KEY|OPENROUTER_API_KEY|GOOGLE_API_KEY|GEMINI_API_KEYS|OPENROUTER_API_KEYS|GOOGLE_API_KEYS|NVIDIA_API_KEY|NVIDIA_API_KEYS)\s*["']?\s*[:=]\s*["']?(?!\$\{)[^\s"',}\\]{8,}/;
