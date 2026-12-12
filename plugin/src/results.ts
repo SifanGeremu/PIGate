@@ -33,6 +33,13 @@ const RUN_FIELDS = [
   "reference_usd",
 ] as const;
 
+/** A run that did not happen. The reason is copied from runs/<config>/<id>/not-run.json, which a script writes from Harbor's own output. */
+export interface NotRun {
+  task_id: string;
+  config: ConfigName;
+  not_run: string;
+}
+
 export function heldoutIds(text: string): string[] {
   return text
     .split("\n")
@@ -59,20 +66,25 @@ export function renderResults(dir: string): string {
     if (!seen.has(id)) throw new Error(`runs/ has ${id}, which is not in HELDOUT.md`);
   }
 
-  const rows: RunResult[] = [];
+  const rows: Array<RunResult | NotRun> = [];
   const listPrice = new Map<string, number>();
+  const traces = new Map<string, TraceRecord[]>();
   for (const id of ids) {
     const idRows = CONFIGS.map((config) => readRun(runsDir, config, id));
     rows.push(...idRows);
-    const trace = assertBestTrace(join(dir, "traces", `${id}.jsonl`), id);
+    const bestRow = idRows.find((row) => row.config === "Best")!;
+    const trace = "not_run" in bestRow ? [] : assertBestTrace(join(dir, "traces", `${id}.jsonl`), id);
+    traces.set(id, trace);
     for (const row of idRows) {
+      if ("not_run" in row) continue;
       listPrice.set(`${id}:${row.config}`, listPriceFor(row, trace));
     }
   }
+  const done = (id: string, config: ConfigName) => rows.find((row) => row.task_id === id && row.config === config && !("not_run" in row)) as RunResult | undefined;
 
   const worse = ids.flatMap((id) => {
-    const a = rows.find((row) => row.task_id === id && row.config === "A");
-    const best = rows.find((row) => row.task_id === id && row.config === "Best");
+    const a = done(id, "A");
+    const best = done(id, "Best");
     const aPrice = listPrice.get(`${id}:A`);
     const bestPrice = listPrice.get(`${id}:Best`);
     if (!a || !best || aPrice === undefined || bestPrice === undefined) return [];
@@ -87,10 +99,22 @@ export function renderResults(dir: string): string {
     "| task | config | passed | input_tokens | output_tokens | cache_read_tokens | cache_write_tokens | list_price_usd | actual_usd |",
     "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
   ];
-  const lines = rows.map(
-    (row) =>
-      `| ${row.task_id} | ${row.config} | ${row.passed} | ${row.input_tokens} | ${row.output_tokens} | ${row.cache_read_tokens} | ${row.cache_write_tokens} | ${listPrice.get(`${row.task_id}:${row.config}`)} | ${row.actual_usd} |`,
+  const lines = rows.map((row) =>
+    "not_run" in row
+      ? `| ${row.task_id} | ${row.config} | ${row.not_run} | - | - | - | - | - | - |`
+      : `| ${row.task_id} | ${row.config} | ${row.passed} | ${row.input_tokens} | ${row.output_tokens} | ${row.cache_read_tokens} | ${row.cache_write_tokens} | ${listPrice.get(`${row.task_id}:${row.config}`)} | ${row.actual_usd} |`,
   );
+  const notRun = rows.filter((row) => "not_run" in row) as NotRun[];
+  const missingA = ids.filter((id) => !done(id, "A"));
+  const compare = ids.filter((id) => done(id, "A") && done(id, "Best")).length;
+  const bestRows = ids.flatMap((id) => {
+    const best = done(id, "Best");
+    if (!best) return [];
+    const trace = traces.get(id)!;
+    const receipt = best.receipt as { calls?: number; switches?: number; pinned_baseline_reference_usd?: number };
+    const count = (action: string) => trace.filter((record) => record.action === action).length;
+    return [`| ${id} | ${receipt.calls} | ${receipt.switches} | ${count("failover")} | ${count("subtask")} | ${receipt.pinned_baseline_reference_usd} |`];
+  });
   const worseText = worse.length > 0 ? worse.map((line) => `- ${line}`).join("\n") : "Best did worse than A on none of the held-out ids.";
   return [
     "# RESULTS",
@@ -110,6 +134,19 @@ export function renderResults(dir: string): string {
     "",
     worseText,
     "",
+    missingA.length > 0
+      ? `Best was compared with A on ${compare} of ${ids.length} ids. A was not run on ${missingA.length} id(s) (see the not-run rows above), so there is no A figure to compare Best with on those.`
+      : `Best was compared with A on all ${ids.length} ids.`,
+    "",
+    "## Best receipts",
+    "",
+    "Counted from traces/ and the receipt. calls is the receipt's call count. switches counts only model switches; failover is a Nemotron route change, not a switch; subtask is a Gemini sub-task. pinned_baseline_usd is the receipt's estimate: the same tokens repriced at Gemini's list price. It is not a run of A.",
+    "",
+    "| task | calls | switches | failovers | sub-tasks | pinned_baseline_usd (estimate) |",
+    "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ...bestRows,
+    "",
+    ...(notRun.length > 0 ? ["## Not run", "", ...notRun.map((row) => `- ${row.task_id} ${row.config}: ${row.not_run}`), ""] : []),
   ].join("\n");
 }
 
@@ -124,13 +161,21 @@ function listRunIds(runsDir: string): string[] {
   return ids;
 }
 
-function readRun(runsDir: string, config: ConfigName, id: string): RunResult {
+function readRun(runsDir: string, config: ConfigName, id: string): RunResult | NotRun {
   const path = join(runsDir, config, id, "result.json");
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
   } catch {
-    throw new Error(`missing run file ${path}`);
+    const marker = join(runsDir, config, id, "not-run.json");
+    let reason = "not run: no run file";
+    try {
+      const m = JSON.parse(readFileSync(marker, "utf8")) as { status?: unknown };
+      if (typeof m.status === "string") reason = m.status;
+    } catch {
+      // no marker: still shown as not run, never as a result
+    }
+    return { task_id: id, config, not_run: reason };
   }
   for (const field of RUN_FIELDS) {
     if (!(field in raw)) throw new Error(`${path} missing ${field}`);

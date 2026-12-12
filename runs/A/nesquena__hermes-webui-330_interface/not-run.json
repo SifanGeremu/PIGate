@@ -1,0 +1,11 @@
+{
+  "task_id": "nesquena__hermes-webui-330_interface",
+  "config": "A",
+  "status": "not run: rate limit",
+  "provider": "google",
+  "quota_id": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+  "quota_limit": 20,
+  "model": "gemini-4-hydrogen",
+  "retry_after": "21h17m10.73529809s",
+  "evidence_file": "runs/A/nesquena__hermes-webui-330_interface/harbor/2026-12-12__13-38-45/nesquena__hermes-webui-330_inter__2PW47G7/agent/pi.txt"
+}

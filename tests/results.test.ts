@@ -113,7 +113,13 @@ test("a missing held-out id, an extra id, or a missing trace is refused", () => 
   const missing = mkdtempSync(join(tmpdir(), "pigate-results-"));
   fixture(missing, ["ok"]);
   writeFileSync(join(missing, "HELDOUT.md"), "ok\nabsent\n");
-  assert.throws(() => renderResults(missing), /missing run file/);
+  mkdirSync(join(missing, "runs", "A", "absent"), { recursive: true });
+  writeFileSync(join(missing, "runs", "A", "absent", "not-run.json"), JSON.stringify({ status: "not run: rate limit" }));
+  const md = renderResults(missing); // a missing run is shown as not run, with the reason from its marker, never as a result
+  assert.match(md, /\| absent \| A \| not run: rate limit \| - \|/);
+  assert.match(md, /\| absent \| B \| not run: no run file \| - \|/);
+  assert.match(md, /\| absent \| Best \| not run: no run file \| - \|/);
+  assert.match(md, /A was not run on 1 id/);
 
   const extra = mkdtempSync(join(tmpdir(), "pigate-results-"));
   fixture(extra, ["ok"]);

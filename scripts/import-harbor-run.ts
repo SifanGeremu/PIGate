@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { referenceForConfig, type PricedCall } from "../plugin/src/core/listPrice.ts";
-import { readTraces } from "../plugin/src/pi/traces.ts";
+import { attachOutcome, readTraces } from "../plugin/src/pi/traces.ts";
 import { actualUsd } from "../plugin/src/prices.ts";
 
 const config = process.argv[2];
@@ -54,6 +54,15 @@ if (passed === null || !sawTokens || input + output + cacheRead + cacheWrite ===
   process.exit(1);
 }
 
+if (config === "Best") {
+  // The verifier result is the outcome of every decision in the run. Pi does not know it, so it is attached here.
+  try {
+    attachOutcome(join("traces", `${taskId}.jsonl`), passed ? "passed" : "failed");
+  } catch (error) {
+    console.error(`refusing to write: cannot attach the outcome to traces/${taskId}.jsonl: ${(error as Error).message}`);
+    process.exit(1);
+  }
+}
 const calls = config === "Best" ? bestCalls(taskId) : [];
 let reference: number;
 try {
