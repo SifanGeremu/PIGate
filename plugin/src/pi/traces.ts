@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Decision } from "../core/types.ts";
 
@@ -162,6 +162,7 @@ function numberOr(...values: unknown[]): number | null {
 
 export function attachOutcome(path: string, outcome: TraceRecord["outcome"]): TraceRecord[] {
   const records = readTraces(path).map((record) => ({ ...record, outcome }));
+  rmSync(path); // the container wrote this file as another user; the directory is ours, so replace the file
   writeTraces(path, records);
   return records;
 }
