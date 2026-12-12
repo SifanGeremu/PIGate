@@ -68,8 +68,9 @@ export interface CostEstimate {
 
 export interface Decision {
   ruleId: string;
-  /** subtask: the main session stays put and a fresh-context run on another model does the work. */
-  action: "stay" | "switch" | "subtask";
+  /** subtask: the main session stays put and a fresh-context run on another model does the work.
+   *  failover: the same model through its other route. Not a switch. */
+  action: "stay" | "switch" | "subtask" | "failover";
   model: ModelRef;
   effort: Effort;
   previous: ModelRef;

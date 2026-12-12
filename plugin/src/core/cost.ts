@@ -1,4 +1,5 @@
 import { PRICES, type ModelPrice } from "../prices.ts";
+import { routeOfModel } from "./routes.ts";
 import type { CacheState, CostEstimate, ModelRef } from "./types.ts";
 
 export interface EstimateInput {
@@ -46,7 +47,9 @@ export function estimate(input: EstimateInput): CostEstimate {
 
 export function priceFor(model: ModelRef): ModelPrice {
   const price = PRICES[model.tier];
-  if (!price || price.id !== model.id) {
+  // one Nemotron price for both routes
+  const sameLogicalModel = price?.id === model.id || (model.tier === "lower" && routeOfModel(model) !== null);
+  if (!price || !sameLogicalModel) {
     throw new Error(`no reference price for ${model.provider}/${model.id}`);
   }
   return price;

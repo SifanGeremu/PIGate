@@ -8,7 +8,7 @@ import { readTraces } from "../plugin/src/pi/traces.ts";
 export function fakePi(env: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "pigate-ext-"));
   const saved = { ...process.env };
-  Object.assign(process.env, { PIGATE_TRACE_DIR: dir, PIGATE_TASK_ID: "t", PIGATE_MODE: "Best", ...env });
+  Object.assign(process.env, { PIGATE_TRACE_DIR: dir, PIGATE_TASK_ID: "t", PIGATE_MODE: "Best", PIGATE_ROUTE_PREFLIGHT: "off", ...env });
   delete process.env.PIGATE_OFF;
   const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
   const tools = new Map<string, { execute: (...args: unknown[]) => Promise<unknown> }>();

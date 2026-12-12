@@ -1,6 +1,6 @@
 # Routing policy
 
-Version **3**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
+Version **4**. The machine copy is `plugin/policy.yaml`. This page says the same thing in plain language. If they disagree, the tests fail.
 
 ## Models
 
@@ -110,15 +110,23 @@ If the engine and the floor already agree with the current model, Best stays. Th
 
 If the engine, the price table, or the policy file throws, Best stays on the current model and logs the error. `rule_id: stay-on-error`
 
+## Two routes to the same Nemotron
+
+Nemotron 3 Ultra can be reached two ways: OpenRouter (the `:free` id) and NVIDIA's own API (`nvidia/nemotron-3-ultra-550b-a55b`, Pi's built-in `nvidia` provider, key `NVIDIA_API_KEY`). They are one model: one reference price, the same floors, and moving between them is never counted as a switch.
+
+**Where a run starts.** Configs B and Best ask OpenRouter's `GET /api/v1/key` how many free requests are left today. If it answers with fewer than **61** (`est_calls_per_run`, an estimate from smoke 2's 61 calls), the run starts on NVIDIA. If OpenRouter does not answer, the run starts on OpenRouter. NVIDIA publishes no per-key number, so it is never the one that is measured. Config A does not use Nemotron and skips this.
+
+**Failover.** When the error handler below gives up on the current route, Best uses the other route for the next call and writes a trace record with `rule_id: provider-failover` and action `failover`. That record has no token usage and is not a model call. Each route can fail over once per session. When both have failed, the old behaviour applies: the failure is a `step-up-failure` candidate (and is refused after the first tool call, see above).
+
 ## Errors from the provider
 
-These do not change the model inside the failed request. The next turn does.
+These do not change the model inside the failed request. The next call does. The waits are Pi's own retries; the plugin only counts the attempts.
 
 | Status | What happens |
 | --- | --- |
-| 413 | Do not retry that payload. Next turn leaves the provider. |
-| 429 | Wait 250ms, then 500ms, then the next key. After the last key, next turn leaves the provider. |
-| 503 | Two retries (200ms, then 400ms), then the next key, then the other provider. |
+| 413 | Do not retry that payload. Fail over to the other route. |
+| 429 | Back off (250ms, then 500ms), then the next key of that provider, then fail over to the other route. |
+| 503 | Two retries (200ms, then 400ms), then the next key, then fail over to the other route. |
 
 Gemini limits are per Google project, so extra keys in one project share one quota. Extra OpenRouter keys may not raise the free-tier cap.
 

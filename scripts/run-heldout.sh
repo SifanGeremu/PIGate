@@ -55,5 +55,6 @@ while IFS= read -r ID || [ -n "$ID" ]; do
     --ae "PIGATE_ENGINE=${PIGATE_ENGINE:-rules}" \
     --ae 'GEMINI_API_KEY=${GEMINI_API_KEY}' \
     --ae 'OPENROUTER_API_KEY=${OPENROUTER_API_KEY}' \
+    --ae 'NVIDIA_API_KEY=${NVIDIA_API_KEY}' \
     --mounts-json "[{\"type\":\"bind\",\"source\":\"$PWD/plugin\",\"target\":\"/root/.pi/agent/extensions/pigate\"},{\"type\":\"bind\",\"source\":\"$PWD/traces\",\"target\":\"/traces\"}]"
 done < HELDOUT.md

@@ -1,4 +1,4 @@
-export type ProviderName = "google" | "openrouter";
+export type ProviderName = "google" | "openrouter" | "nvidia";
 
 export interface KeyPool {
   keys: Record<ProviderName, string[]>;
@@ -19,9 +19,10 @@ export function loadPool(env: NodeJS.ProcessEnv = process.env): KeyPool {
     env.GEMINI_API_KEYS || env.GEMINI_API_KEY || env.GOOGLE_API_KEYS || env.GOOGLE_API_KEY,
   );
   const openrouter = splitKeys(env.OPENROUTER_API_KEYS || env.OPENROUTER_API_KEY);
+  const nvidia = splitKeys(env.NVIDIA_API_KEYS || env.NVIDIA_API_KEY);
   return {
-    keys: { google, openrouter },
-    index: { google: 0, openrouter: 0 },
+    keys: { google, openrouter, nvidia },
+    index: { google: 0, openrouter: 0, nvidia: 0 },
   };
 }
 
@@ -52,6 +53,7 @@ export function applyCurrentKey(pool: KeyPool, provider: ProviderName, env: Node
   if (keys.length === 0) return slot;
   const key = keys[pool.index[provider] % keys.length];
   if (provider === "google") env.GEMINI_API_KEY = key;
+  else if (provider === "nvidia") env.NVIDIA_API_KEY = key;
   else env.OPENROUTER_API_KEY = key;
   return slot;
 }
@@ -59,5 +61,6 @@ export function applyCurrentKey(pool: KeyPool, provider: ProviderName, env: Node
 export function providerForModel(provider: string): ProviderName | null {
   if (provider === "google") return "google";
   if (provider === "openrouter") return "openrouter";
+  if (provider === "nvidia") return "nvidia";
   return null;
 }

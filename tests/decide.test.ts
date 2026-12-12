@@ -11,7 +11,8 @@ import { HIGHER_MODEL, LOWER_MODEL, session, stub } from "./session.ts";
 const policy = loadPolicy();
 
 test("the checked-in policy is valid and versioned", () => {
-  assert.equal(policy.version, 3);
+  assert.equal(policy.version, 4);
+  assert.equal(policy.estCallsPerRun, 61);
   assert.equal(policy.maxSubtasks, 2);
   assert.equal(policy.floorsValid, true);
   assert.equal(policy.engine, "rules");
@@ -293,8 +294,8 @@ test("a failing mark does not block going back to a model that worked", () => {
 });
 
 test("rule ids in the core code and policy.yaml are the same set", () => {
-  const src = ["decide.ts", "escalate.ts"].map((f) => readFileSync(new URL(`../plugin/src/core/${f}`, import.meta.url), "utf8")).join("\n");
-  const used = new Set([...src.matchAll(/"((?:no-switch|no-subtask|subtask-escalate|step-up|step-down|switch-back|pinned|routing|stay-on|floor)[a-z-]*)"/g)].map((m) => m[1]));
+  const src = ["decide.ts", "escalate.ts", "routes.ts"].map((f) => readFileSync(new URL(`../plugin/src/core/${f}`, import.meta.url), "utf8")).join("\n");
+  const used = new Set([...src.matchAll(/"((?:no-switch|no-subtask|provider-failover|subtask-escalate|step-up|step-down|switch-back|pinned|routing|stay-on|floor)[a-z-]*)"/g)].map((m) => m[1]));
   for (const rule of used) assert.ok(policy.rules.includes(rule), `${rule} is in code but not in policy.yaml`);
   for (const rule of policy.rules) assert.ok(src.includes(`"${rule}"`), `${rule} is in policy.yaml but not in code`);
 });

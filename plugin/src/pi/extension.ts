@@ -5,6 +5,8 @@ import { decideEscalation } from "../core/escalate.ts";
 import { priceFor } from "../core/cost.ts";
 import { modelKey, type ModelRef, type RouteMode, type Session } from "../core/types.ts";
 import { HIGHER_MODEL, LOWER_MODEL } from "../core/engines/models.ts";
+import { loadPolicy } from "../core/policy.ts";
+import { FAILOVER_RULE, ROUTES, freeRemainingFrom, otherRoute, routeOfModel, startRoute, type Route } from "../core/routes.ts";
 import { EMPTY_ERROR_STATE, nextErrorAction, type ErrorState } from "../keys/errors.ts";
 import { applyCurrentKey, loadPool, providerForModel, rotate } from "../keys/pool.ts";
 import { actualUsd, referenceUsd } from "../prices.ts";
@@ -65,7 +67,10 @@ export default function pigate(pi: PiApi) {
   let fallbackKicked = false;
   let wantSubtask = false;
   let subtasksRun = 0;
+  let route: Route = "openrouter"; // which API serves Nemotron right now
+  let failedRoutes: Route[] = [];
   const taskId = process.env.PIGATE_TASK_ID || "local";
+  const preflight = process.env.PIGATE_ROUTE_PREFLIGHT !== "off"; // tests only
   const piCommand = process.env.PIGATE_PI_COMMAND || undefined; // tests only: a fake Pi for the sub-task
   const tracePath = join(process.env.PIGATE_TRACE_DIR || "traces", `${taskId}.jsonl`);
 
@@ -78,6 +83,7 @@ export default function pigate(pi: PiApi) {
   function currentModel(ctx: Ctx): ModelRef {
     const provider = ctx.model?.provider;
     const id = ctx.model?.id;
+    if (routeOfModel(ctx.model)) return LOWER_MODEL; // either route is the same logical model
     if (provider === HIGHER_MODEL.provider && id === HIGHER_MODEL.id) return HIGHER_MODEL;
     if (provider === LOWER_MODEL.provider && id === LOWER_MODEL.id) return LOWER_MODEL;
     if (provider && id) return { provider, id, tier: provider === "google" ? "higher" : "lower" };
@@ -89,7 +95,7 @@ export default function pigate(pi: PiApi) {
     console.log(message);
   }
 
-  pi.on("session_start", () => {
+  pi.on("session_start", async (_event, ctx) => {
     cache = "cold";
     compacted = false;
     toolFailed = false;
@@ -107,7 +113,50 @@ export default function pigate(pi: PiApi) {
     fallbackKicked = false;
     wantSubtask = false;
     subtasksRun = 0;
+    route = routeOfModel(ctx.model) ?? "openrouter";
+    failedRoutes = [];
+    if (mode() === "A" || !preflight) return;
+    // Start on the route that can cover a run. OpenRouter says how many free requests are left today; NVIDIA does not.
+    const remaining = await openrouterFreeRemaining();
+    const start = startRoute(remaining, loadPolicy().estCallsPerRun);
+    if (start !== route) {
+      const from = route;
+      route = start;
+      logFailover(ctx, from, start, null, `OpenRouter reports ${remaining} free requests left today, fewer than the ${loadPolicy().estCallsPerRun} an estimated run needs (estimate from smoke 2); starting on NVIDIA`);
+    }
   });
+
+  async function openrouterFreeRemaining(): Promise<number | null> {
+    const key = (process.env.OPENROUTER_API_KEYS || process.env.OPENROUTER_API_KEY || "").split(",")[0].trim();
+    if (!key) return null;
+    try {
+      const res = await fetch("https://openrouter.ai/api/v1/key", { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) });
+      return res.ok ? freeRemainingFrom(await res.json()) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** A route change is logged as its own record, action "failover". It is not a switch and not a model call. */
+  function logFailover(ctx: Ctx, from: Route, to: Route, status: number | null, reason: string) {
+    const session = snapshot(ctx, records.length);
+    const base = decide({ ...session, routingEnabled: false });
+    const decision = {
+      ...base,
+      ruleId: FAILOVER_RULE,
+      action: "failover" as const,
+      model: LOWER_MODEL,
+      reason: `${from} -> ${to}: ${reason}`,
+      error: status === null ? null : `HTTP ${status}`,
+      switchLosses: ["prompt_cache", "thinking_blocks"],
+    };
+    records.push(
+      traceFromDecision(decision, { decisionId: `${taskId}-${records.length + 1}`, ts: new Date().toISOString(), taskId, turnIndex: session.turnIndex, route: to }),
+    );
+    writeTraces(tracePath, records);
+    cache = "cold";
+    console.log(`provider failover ${from} -> ${to} ${reason}`);
+  }
 
   function markCompacted() {
     compacted = true;
@@ -128,7 +177,7 @@ export default function pigate(pi: PiApi) {
     const usage = ctx.getContextUsage?.();
     const prefixKnown = typeof usage?.tokens === "number";
     const current = currentModel(ctx);
-    const provider = providerForModel(current.provider);
+    const provider = providerForModel(ctx.model?.provider ?? current.provider);
     const keySlot = provider ? applyCurrentKey(pool, provider) : `${current.provider}#none`;
     return {
       turnIndex,
@@ -179,10 +228,14 @@ export default function pigate(pi: PiApi) {
     const spec = findSubtaskSpec(taskText);
     if (spec) decision = { ...decision, subtaskSpec: spec };
 
+    // The logical model decides; `route` says which API reaches it when it is Nemotron.
+    const want = decision.model.tier === "lower" ? ROUTES[route] : decision.model;
+    const actualRoute = routeOfModel(ctx.model);
+    const routeMoved = decision.model.tier === "lower" && actualRoute !== null && actualRoute !== route;
     if (decision.action === "switch") {
-      const target = providerForModel(decision.model.provider);
+      const target = providerForModel(want.provider);
       if (target) decision = { ...decision, keySlot: applyCurrentKey(pool, target) };
-      const found = ctx.modelRegistry?.find?.(decision.model.provider, decision.model.id);
+      const found = ctx.modelRegistry?.find?.(want.provider, want.id);
       const ok = found ? await pi.setModel(found) : false;
       if (ok) rebindKey = false;
       if (!ok) {
@@ -192,14 +245,17 @@ export default function pigate(pi: PiApi) {
           model: current,
           ruleId: "stay-on-error",
           switchLosses: [],
-          reason: `setModel failed for ${decision.model.provider}/${decision.model.id}; staying`,
+          reason: `setModel failed for ${want.provider}/${want.id}; staying`,
         };
       }
-    } else if (rebindKey) {
-      const found = ctx.modelRegistry?.find?.(current.provider, current.id);
+    } else if (rebindKey || routeMoved) {
+      const found = ctx.modelRegistry?.find?.(want.provider, want.id);
       const ok = found ? await pi.setModel(found) : false;
       if (ok) rebindKey = false;
-      else decision = { ...decision, reason: `${decision.reason} (key rebind failed)` };
+      else {
+        if (routeMoved && actualRoute) route = actualRoute; // could not move; stay where Pi is
+        decision = { ...decision, reason: `${decision.reason} (${routeMoved ? "route" : "key"} rebind failed)` };
+      }
     }
     try {
       pi.setThinkingLevel(decision.effort);
@@ -214,6 +270,7 @@ export default function pigate(pi: PiApi) {
       ts: new Date().toISOString(),
       taskId,
       turnIndex: session.turnIndex,
+      route: decision.model.tier === "lower" ? route : decision.model.provider,
     });
     records.push(record);
     openId = record.decision_id;
@@ -232,7 +289,7 @@ export default function pigate(pi: PiApi) {
   pi.on("after_provider_response", (event, ctx) => {
     const status = (event as { status?: number }).status;
     if (typeof status !== "number") return;
-    const provider = providerForModel(currentModel(ctx).provider);
+    const provider = providerForModel(ctx.model?.provider ?? currentModel(ctx).provider);
     if (status >= 200 && status < 300) {
       lastStatus = null;
       errorState = { ...EMPTY_ERROR_STATE };
@@ -252,6 +309,16 @@ export default function pigate(pi: PiApi) {
       console.log(`key switch slot=${slot} status=${status}`);
     }
     if (result.action.type === "switch-provider") {
+      const from = routeOfModel(ctx.model);
+      const to = from ? otherRoute(from) : null;
+      if (from && to && !failedRoutes.includes(to)) {
+        // Same model, other API. The next call (Pi's retry or the next turn) goes there.
+        failedRoutes.push(from);
+        route = to;
+        errorState = { ...EMPTY_ERROR_STATE };
+        logFailover(ctx, from, to, status, result.action.reason);
+        return;
+      }
       lastStatus = status;
       note = result.action.reason;
       console.log(`provider switch status=${status} reason=${result.action.reason}`);

@@ -112,12 +112,15 @@ test("no refused step up, no sub-task", async () => {
 test("a provider failure or latency step up does not start a sub-task", async () => {
   const pi = fakePi({ PIGATE_PI_COMMAND: FAKE_CHILD });
   pi.fire("session_start");
-  pi.fire("after_provider_response", { status: 413 });
+  pi.ctx.entries = [USER, CALL];
+  pi.fire("after_provider_response", { status: 413 }); // first the other route is tried: a failover, not a step up
+  await pi.fire("turn_start", { turnIndex: 0 });
+  pi.fire("after_provider_response", { status: 413 }); // both routes have failed now
   assert.equal(await turn(pi, 1, false), undefined);
-  const [only] = pi.traces();
-  assert.equal(only.rule_id, "no-switch-tool-history");
-  assert.match(only.reason, /was step-up-failure/);
-  assert.equal(pi.traces().length, 1);
+  const refused = pi.traces().at(-1)!;
+  assert.equal(refused.rule_id, "no-switch-tool-history");
+  assert.match(refused.reason, /was step-up-failure/);
+  assert.equal(pi.traces().filter((r) => r.rule_id === "subtask-escalate").length, 0);
 });
 
 test("the third sub-task is refused at the policy limit and the trace says why", async () => {

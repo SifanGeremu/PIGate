@@ -30,6 +30,7 @@ export const TRACE_FIELDS = [
   "compacted",
   "prefix_known",
   "error",
+  "route",
 ] as const;
 
 export interface UsageReport {
@@ -68,11 +69,13 @@ export interface TraceRecord {
   prefix_known: boolean;
   /** Provider error text: the one that caused this decision, or the one this call returned. */
   error: string | null;
+  /** The API the call went through: openrouter, nvidia or google. A route change is a failover, not a switch. */
+  route: string;
 }
 
 export function traceFromDecision(
   decision: Decision,
-  meta: { decisionId: string; ts: string; taskId: string; turnIndex: number },
+  meta: { decisionId: string; ts: string; taskId: string; turnIndex: number; route?: string },
 ): TraceRecord {
   const record: TraceRecord = {
     decision_id: meta.decisionId,
@@ -102,6 +105,7 @@ export function traceFromDecision(
     compacted: decision.compacted,
     prefix_known: decision.prefixKnown,
     error: decision.error,
+    route: meta.route ?? decision.model.provider,
   };
   assertTrace(record);
   return record;

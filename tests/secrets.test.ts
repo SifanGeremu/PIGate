@@ -59,6 +59,8 @@ test("the held-out runner passes key templates, not the shell values", () => {
   const text = readFileSync("scripts/run-heldout.sh", "utf8");
   assert.match(text, /--ae 'GEMINI_API_KEY=\$\{GEMINI_API_KEY\}'/);
   assert.match(text, /--ae 'OPENROUTER_API_KEY=\$\{OPENROUTER_API_KEY\}'/);
+  assert.match(text, /--ae 'NVIDIA_API_KEY=\$\{NVIDIA_API_KEY\}'/);
+  assert.doesNotMatch(text, /--ae "NVIDIA_API_KEY=/);
   assert.doesNotMatch(text, /--ae "GEMINI_API_KEY=/);
   assert.doesNotMatch(text, /--ae "OPENROUTER_API_KEY=/);
 });
