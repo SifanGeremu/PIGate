@@ -8,6 +8,10 @@ export interface Receipt {
   reference_usd: number;
   pinned_baseline_reference_usd: number;
   calls: number;
+  /** Calls per model id, counted from the records that reported usage. */
+  model_mix: Record<string, number>;
+  /** cache-read tokens over all prompt tokens (input + cache read + cache write); null with no prompt tokens. */
+  cache_hit_rate: number | null;
   switches: number;
   missing_reference: number;
   note: string;
@@ -24,11 +28,17 @@ export function buildReceipt(records: TraceRecord[]): Receipt {
   let calls = 0;
   let actual = 0;
   let switches = 0;
+  let cacheRead = 0;
+  let prompt = 0;
+  const mix: Record<string, number> = {};
   const priced: { model: TraceRecord["model"]; usage: NonNullable<TraceRecord["usage"]> }[] = [];
   for (const record of records) {
     if (record.action === "switch") switches += 1;
     if (!record.usage) continue;
     calls += 1;
+    mix[record.model.id] = (mix[record.model.id] ?? 0) + 1;
+    cacheRead += record.usage.cacheRead;
+    prompt += record.usage.input + record.usage.cacheRead + record.usage.cacheWrite;
     actual += record.actual_usd;
     priced.push({ model: record.model, usage: record.usage });
     baseline += referenceUsd(
@@ -50,6 +60,8 @@ export function buildReceipt(records: TraceRecord[]): Receipt {
     reference_usd: reference,
     pinned_baseline_reference_usd: baseline,
     calls,
+    model_mix: mix,
+    cache_hit_rate: prompt === 0 ? null : cacheRead / prompt,
     switches,
     missing_reference: missing,
     note: NOTE,
@@ -63,6 +75,8 @@ export function formatReceipt(receipt: Receipt): string {
     `reference spend: $${receipt.reference_usd}`,
     `pinned higher-tier baseline (estimate): $${receipt.pinned_baseline_reference_usd}`,
     `calls with usage: ${receipt.calls}`,
+    `model mix (calls): ${Object.entries(receipt.model_mix).map(([id, n]) => `${id} ${n}`).join(", ") || "none"}`,
+    `cache hit rate: ${receipt.cache_hit_rate === null ? "n/a" : `${(receipt.cache_hit_rate * 100).toFixed(1)}%`}`,
     `switches: ${receipt.switches}`,
     receipt.note,
   ].join("\n");

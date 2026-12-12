@@ -77,3 +77,18 @@ test("the adapter reads tool calls from the session and refuses the step up", as
   assert.equal(pi.setModelCalls.length, 0);
   assert.equal(pi.traces()[0].rule_id, "no-switch-tool-history");
 });
+
+test("/route-off pins the configured model: higher for Best and A, lower for B", async () => {
+  for (const [mode, tier, id] of [["Best", "higher", GEMINI], ["A", "higher", GEMINI], ["B", "lower", "nvidia/nemotron-3-ultra-550b-a55b:free"]] as const) {
+    const pi = fakePi({ PIGATE_MODE: mode });
+    pi.fire("session_start");
+    pi.ctx.entries = [USER];
+    if (mode === "A") pi.ctx.model = { provider: "openai", id: GEMINI };
+    await pi.commands.get("route-off")!.handler("", pi.ctx);
+    await pi.fire("turn_start", { turnIndex: 0 });
+    const [record] = pi.traces();
+    assert.equal(record.rule_id, "routing-off", mode);
+    assert.equal(record.model.tier, tier, mode);
+    assert.equal((pi.setModelCalls.at(-1) ?? pi.ctx.model).id, id, mode);
+  }
+});

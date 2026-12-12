@@ -20,7 +20,7 @@ Cache-write premium is $0.50 per million for the higher tier (OpenAI's 30-minute
 - **A** pins the higher model. Floors are not consulted. `rule_id: pinned-higher`
 - **B** pins the lower model, including on a sensitive path. This is the ablation, not the router. `rule_id: pinned-lower`
 - **Best** starts on the lower model and uses the rules below.
-- **Off.** `/route-off` stays on whatever model is current. `rule_id: routing-off`
+- **Off.** `/route-off` (or `PIGATE_OFF=1`) pins the model the configuration names: the higher model for A and Best, the lower model for B. If that is not the current model, the next call switches to it, priced and logged like any switch, and it stays there for the session. `rule_id: routing-off`. Inside the plugin, a `decide` call with no pin (the error paths) keeps the current model.
 
 ## Which engine advises
 

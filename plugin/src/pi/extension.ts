@@ -144,7 +144,7 @@ export default function pigate(pi: PiApi) {
   /** A route change is logged as its own record, action "failover". It is not a switch and not a model call. */
   function logFailover(ctx: Ctx, from: Route, to: Route, status: number | null, reason: string) {
     const session = snapshot(ctx, records.length);
-    const base = decide({ ...session, routingEnabled: false });
+    const base = decide({ ...session, routingEnabled: false, offModel: undefined });
     const decision = {
       ...base,
       ruleId: FAILOVER_RULE,
@@ -187,6 +187,7 @@ export default function pigate(pi: PiApi) {
       turnIndex,
       mode: mode(),
       routingEnabled,
+      offModel: routingEnabled ? undefined : mode() === "B" ? LOWER_MODEL : HIGHER_MODEL, // off pins A's model for Best and A, B's for B
       current,
       cache,
       compacted,
@@ -222,7 +223,7 @@ export default function pigate(pi: PiApi) {
     try {
       decision = decide(session);
     } catch (error) {
-      decision = decide({ ...session, routingEnabled: false });
+      decision = decide({ ...session, routingEnabled: false, offModel: undefined });
       decision = { ...decision, ruleId: "stay-on-error", reason: `decide threw: ${(error as Error).message}`, action: "stay", model: current };
     }
     // A step up the main session may not take is handed to a sub-task at the end of this turn.
@@ -400,7 +401,7 @@ export default function pigate(pi: PiApi) {
     try {
       decision = decideEscalation(session, spec);
     } catch (error) {
-      decision = decide({ ...session, routingEnabled: false });
+      decision = decide({ ...session, routingEnabled: false, offModel: undefined });
       decision = { ...decision, ruleId: "stay-on-error", action: "stay" as const, reason: `escalate threw: ${(error as Error).message}` };
     }
     const record = traceFromDecision(decision, {
@@ -472,10 +473,10 @@ export default function pigate(pi: PiApi) {
   });
 
   pi.registerCommand("route-off", {
-    description: "Stop routing and stay on the current model",
+    description: "Stop routing and pin the configured model (A and Best: the higher model; B: the lower model)",
     handler: (_args, ctx) => {
       routingEnabled = false;
-      say(ctx, "Routing is off. The current model stays until you start a new session.");
+      say(ctx, `Routing is off. The next call switches to the pinned ${mode() === "B" ? "lower" : "higher"} model and stays there until you start a new session.`);
     },
   });
 }

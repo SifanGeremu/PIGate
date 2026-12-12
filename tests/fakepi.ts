@@ -12,6 +12,7 @@ export function fakePi(env: Record<string, string> = {}) {
   delete process.env.PIGATE_OFF;
   const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
   const tools = new Map<string, { execute: (...args: unknown[]) => Promise<unknown> }>();
+  const commands = new Map<string, { handler: (args: string, ctx: unknown) => unknown }>();
   const setModelCalls: { provider: string; id: string }[] = [];
   const ctx = {
     model: { provider: "openrouter", id: "nvidia/nemotron-3-ultra-550b-a55b:free" } as { provider: string; id: string },
@@ -24,7 +25,7 @@ export function fakePi(env: Record<string, string> = {}) {
   };
   const api = {
     on: (event: string, handler: (event: unknown, ctx: unknown) => unknown) => void handlers.set(event, handler),
-    registerCommand() {},
+    registerCommand: (name: string, command: { handler: (args: string, ctx: unknown) => unknown }) => void commands.set(name, command),
     registerTool: (tool: { name: string; execute: (...args: unknown[]) => Promise<unknown> }) => void tools.set(tool.name, tool),
     appendUsage() {},
     setThinkingLevel() {},
@@ -39,6 +40,7 @@ export function fakePi(env: Record<string, string> = {}) {
   return {
     ctx,
     tools,
+    commands,
     setModelCalls,
     fire: (event: string, payload: unknown = {}) => handlers.get(event)?.(payload, ctx),
     traces: () => readTraces(join(dir, "t.jsonl")),

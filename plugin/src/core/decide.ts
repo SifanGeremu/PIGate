@@ -187,7 +187,8 @@ function decideCore(session: Session, options: DecideOptions = {}): Decision {
     );
   }
   if (!session.routingEnabled) {
-    return pinned(session, policy, "routing-off", session.current, "routing is off");
+    const target = session.offModel ?? session.current;
+    return pinned(session, policy, "routing-off", target, sameModel(target, session.current) ? "routing is off" : "routing is off: pinned to the model the configuration names");
   }
   if (session.mode === "A") {
     return pinned(session, policy, "pinned-higher", policy.models.higher, "config A pins the higher model");

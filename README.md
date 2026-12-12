@@ -54,8 +54,8 @@ node --experimental-strip-types scripts/brier.ts
 ## Commands inside Pi
 
 - `/route` — last decisions, with stay and switch estimates
-- `/route-off` — stay on the current model
-- The receipt is printed at the end of the task and written to `traces/<task-id>.receipt.json`
+- `/route-off` — stop routing and pin the configured model (higher for A and Best, lower for B)
+- The receipt (cost, model mix, cache hit rate, switches) is printed at the end of the task and written to `traces/<task-id>.receipt.json`
 
 `PIGATE_MODE=A|B|Best` and `PIGATE_ENGINE=rules|heuristic`.
 

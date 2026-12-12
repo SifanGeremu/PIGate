@@ -14,6 +14,6 @@
 
 **What an engineer will see.** `/route` explains the last decisions. At the end of a task, a receipt labelled "estimate". Every decision is one JSONL line in `traces/`.
 
-**How to turn it off.** Type `/route-off` in Pi. To run without routing for a whole run, set `PIGATE_MODE=A` (pinned to `gpt-6.2-sol`) or `PIGATE_MODE=B` (pinned to Nemotron).
+**How to turn it off.** Type `/route-off` in Pi: the next call moves to the pinned higher model (`gpt-6.2-sol`) and stays there. To run without routing for a whole run, set `PIGATE_MODE=A` (pinned to `gpt-6.2-sol`) or `PIGATE_MODE=B` (pinned to Nemotron).
 
 **What would change this recommendation.** Finished A and Best runs on many more tasks, with repeats per task, showing Best passing as often as A at lower list-price cost. Five ids with one run each is not that.

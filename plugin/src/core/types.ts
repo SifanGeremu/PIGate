@@ -14,6 +14,8 @@ export interface Session {
   turnIndex: number;
   mode: RouteMode;
   routingEnabled: boolean;
+  /** Model that routing-off pins. Unset means keep the current model (internal safe path). */
+  offModel?: ModelRef;
   current: ModelRef;
   /** Stale if `compacted` is true. decide() forces cold in that case. */
   cache: CacheState;

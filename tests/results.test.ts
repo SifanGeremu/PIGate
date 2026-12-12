@@ -191,3 +191,12 @@ test("the summary and per-task tables give the requested figures, and say 'not r
   const bestCostlier = md.split("\n").find((l) => l.startsWith("| costlier | Best | false | $"))!;
   assert.ok(bestCostlier.endsWith("| not recorded | not recorded | 1 |"), bestCostlier);
 });
+
+test("the receipt has the model mix and the cache hit rate", () => {
+  const records = recordsFor("costlier");
+  records[1].usage = { input: 100, output: 10, cacheRead: 900, cacheWrite: 0 };
+  const receipt = buildReceipt(records);
+  assert.deepEqual(receipt.model_mix, { [LOWER_MODEL.id]: 1, [HIGHER_MODEL.id]: 1 });
+  assert.equal(receipt.cache_hit_rate, 900 / (100 + 100 + 900));
+  assert.equal(buildReceipt([]).cache_hit_rate, null);
+});

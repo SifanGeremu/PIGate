@@ -364,3 +364,13 @@ test("the tuning engine only runs with PIGATE_TUNING=1, then forces a step up af
     else process.env.PIGATE_TUNING = saved;
   }
 });
+
+test("routing off pins the offModel when one is given, and keeps the current model when none is", () => {
+  const pin = decide(session({ routingEnabled: false, current: LOWER_MODEL, offModel: HIGHER_MODEL }), { policy });
+  assert.equal(pin.ruleId, "routing-off");
+  assert.equal(pin.action, "switch");
+  assert.equal(pin.model.id, HIGHER_MODEL.id);
+  const keep = decide(session({ routingEnabled: false, current: LOWER_MODEL }), { policy });
+  assert.equal(keep.action, "stay");
+  assert.equal(keep.model.id, LOWER_MODEL.id);
+});
