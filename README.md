@@ -1,6 +1,6 @@
 # Pi routing plugin
 
-Routes each Pi model turn between two providers. Engines advise. Policy decides. Pi runs only in Docker.
+Routes each Pi model turn between Nemotron 3 Ultra (lower tier) and Gemini 4 Hydrogen (higher tier). Nemotron can be reached through OpenRouter (`:free`) or NVIDIA's own API; moving between those two is a logged `provider-failover`, not a model switch. Engines advise. Policy decides. Pi runs only in Docker.
 
 ## Versions
 
@@ -31,7 +31,7 @@ Commit `PREDICTIONS.md` first. Put the shared ids in `HELDOUT.md` unchanged, one
 bash scripts/run-heldout.sh Best
 ```
 
-`A` and `B` are the same command. The script stops if `PREDICTIONS.md` is not in git history, or if `HELDOUT.md` is missing. It does not edit `HELDOUT.md`.
+`A` and `B` are the same command. To run one id: `bash scripts/run-heldout.sh Best <task-id>`; the id must be listed in `HELDOUT.md`. The script stops if `PREDICTIONS.md` is not in git history, or if `HELDOUT.md` is missing. It does not edit `HELDOUT.md`.
 
 Harbor is called once per id:
 
@@ -39,13 +39,14 @@ Harbor is called once per id:
 harbor run -d swe-rebench/swe-rebench-leaderboard -a pi --ak version=1.9.1 -m <model> -i swe-rebench/<task-id>
 ```
 
-A uses `google/gemini-4-hydrogen`. B and Best start on `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`. Best may call `setModel` to Gemini. The plugin is mounted at `/root/.pi/agent/extensions/pigate`. Traces are mounted at `./traces`. Keys come from the environment (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`), not from the repo.
+A uses `google/gemini-4-hydrogen`. B and Best start on `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`, or on `nvidia/nemotron-3-ultra-550b-a55b` if OpenRouter's free requests for the day are fewer than the estimate (see `POLICY.md`). Best may call `setModel` to Gemini. The plugin is mounted at `/root/.pi/agent/extensions/pigate`. Best traces are mounted at `./traces`; A and B decision logs go to `runs/<config>/<id>/pigate-traces`. Keys come from the environment (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, in `.env`, not in the repo). `npm run check-keys` fails if any key shape is in `runs/` or `traces/`.
 
 After the three configs:
 
 ```bash
 npm test
 node --experimental-strip-types scripts/gen-results.ts
+node --experimental-strip-types scripts/brier.ts
 ```
 
 `RESULTS.md` is written only by that script. Copy Harbor's result into `runs/<A|B|Best>/<task-id>/result.json` using `scripts/import-harbor-run.ts` so the table is not typed by hand.
@@ -68,4 +69,6 @@ Core tests do not start Pi.
 
 ## Credits
 
-Pi is used, not forked: [earendil-works/pi](https://github.com/earendil-works/pi), package `@earendil-works/pi-coding-agent`. Harbor's Pi agent is used, not forked. No router implementation was copied. Reference prices were checked by hand on 11 Dec 2026. Gemini's sources are LiteLLM and Bifrost. Nemotron uses the lowest listed row on OpenRouter's provider table. The failure scenarios in `PREDICTIONS.md` are the three from the interim submission.
+Pi is used, not forked: [earendil-works/pi](https://github.com/earendil-works/pi), package `@earendil-works/pi-coding-agent`. Harbor's Pi agent is used, not forked. No router implementation was copied.
+
+**My own parts** (everything under `plugin/`, `scripts/`, `tests/`, and the Markdown files in the repo root): the engines, the policy and its floors, the cost estimator, the route failover, the sub-task hand-off, the trace and receipt writers, the results generator, and the Brier script. **Not mine:** Pi 1.9.1, Harbor 0.28.0 and its `pi` agent, and the SWE-rebench dataset. Reference prices were checked by hand on 11 Dec 2026. Gemini's sources are LiteLLM and Bifrost. Nemotron uses the lowest listed row on OpenRouter's provider table. The failure scenarios in `PREDICTIONS.md` are the three from the interim submission.
