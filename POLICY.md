@@ -9,7 +9,7 @@ Two models, two providers.
 | Tier | Who answers | Provider | Model id |
 | --- | --- | --- | --- |
 | Higher | Config A, and Best when a rule below says so | Google AI Studio, direct | `gemini-4-hydrogen` |
-| Lower | Config B, and Best at the start of a task | OpenRouter free route | `nvidia/nemotron-3-ultra-550b-a55b:free` |
+| Lower | Config B, and Best at the start of a task | OpenRouter free route, or NVIDIA's own API (see below) | `nvidia/nemotron-3-ultra-550b-a55b:free` or `nvidia/nemotron-3-ultra-550b-a55b` |
 
 Reference prices were checked by hand on **2026-12-12**. Higher is $1.50 in and $7.50 out per million tokens. Lower has no single list price. The router uses the lowest listed OpenRouter provider row: $0.158 in and $2.20 out. That is 9.493670886075948× on input and 3.4090909090909087× on output. The free route's invoice is $0. The router prices decisions with that row, and records actual spend as $0.
 
@@ -34,6 +34,7 @@ There is a third engine, `tuning-force-step-up`, for smoke runs on tuning tasks 
 - Latency target: **20 seconds** for the previous model call, measured by the plugin's own clock. `latency_target_ms`
 - A switch estimate assumes **512** output tokens. The trace then stores the real usage. `expected_output_tokens`
 - At most **2** sub-tasks per session. `max_subtasks`
+- **Run setting, not a policy rule:** `PIGATE_GEMINI_RPM` (the run scripts set 4). The plugin waits so Gemini requests are at least 15 seconds apart. Google's free tier answered a 429 with a limit of 5 requests a minute per model per project (12 Dec 2026). The wait changes no request.
 
 ## Floors
 
@@ -57,7 +58,7 @@ If the floor raises the tier, that wins over the budget and the ceiling. `rule_i
 Best moves from lower to higher only for one of these, in this order:
 
 1. The floor raised the tier. `rule_id: step-up-floor`
-2. The error handler has given up on the lower provider (a 413, or a 429/503 after backoff and the keys are used up). `rule_id: step-up-failure`
+2. The error handler has given up on the lower model: both Nemotron routes have failed (a 413, or a 429/503 after backoff and the keys are used up, on each). `rule_id: step-up-failure`
 3. The previous call was slower than 20 seconds, the prefix size is known, and the task is still under the $5 ceiling. The $0.50 budget does not block this. `rule_id: step-up-latency`
 4. The engine asked for higher, the prefix size is known, the task stays under $5, and either the switch costs at most **1.25×** staying or the engine's confidence is at least **0.75** and the switch costs at most **$0.50**. `rule_id: step-up-engine`
 
