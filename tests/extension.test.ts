@@ -66,3 +66,12 @@ test("the plugin does not edit Pi's request, and has no signature code", async (
   const files = execFileSync("find", ["plugin/src", "-name", "*.ts"], { encoding: "utf8" }).trim().split("\n");
   for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /skip_thought|thoughtSignature|thought_signature/i, file);
 });
+
+test("the adapter reads tool calls from the session and refuses the step up", async () => {
+  const pi = fakePi();
+  pi.fire("session_start");
+  pi.ctx.entries = [USER, CALL];
+  await pi.fire("turn_start", { turnIndex: 1 });
+  assert.equal(pi.setModelCalls.length, 0);
+  assert.equal(pi.traces()[0].rule_id, "no-switch-tool-history");
+});

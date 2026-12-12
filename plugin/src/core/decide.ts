@@ -124,12 +124,27 @@ export function decide(session: Session, options: DecideOptions = {}): Decision 
   return guardSwitch(session, decideCore(session, options));
 }
 
-/** Why a switch must not happen, or null. */
+/**
+ * Why a switch must not happen, or null.
+ * Gemini answers 400 to a tool call it did not sign, and Pi does not add a signature.
+ * So a step up to another provider waits for a fresh context (a sub-task).
+ */
 function blockedSwitch(session: Session, decision: Decision): { ruleId: string; reason: string } | null {
   if (session.failedTargets.includes(modelKey(decision.model))) {
     return {
       ruleId: "no-switch-target-failing",
       reason: `${modelKey(decision.model)} failed its first call after an earlier switch; it is not a target again this session`,
+    };
+  }
+  if (
+    session.toolCallsInHistory &&
+    decision.model.tier === "higher" &&
+    session.current.tier === "lower" &&
+    decision.model.provider !== session.current.provider
+  ) {
+    return {
+      ruleId: "no-switch-tool-history",
+      reason: "tool calls are in the history and the other provider rejects tool calls it did not sign; escalate with a sub-task",
     };
   }
   return null;

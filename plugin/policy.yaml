@@ -49,6 +49,7 @@
     "no-switch-floor-holds",
     "no-switch-same",
     "switch-back-on-error",
-    "no-switch-target-failing"
+    "no-switch-target-failing",
+    "no-switch-tool-history"
   ]
 }

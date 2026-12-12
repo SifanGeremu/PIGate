@@ -56,6 +56,14 @@ Best moves from lower to higher only for one of these, in this order:
 
 Otherwise Best stays. A switch that fails the budget and the ratio is `rule_id: no-switch-cost`. A switch that would pass $5, and is not a floor or a provider failure, is `rule_id: no-switch-ceiling`. An economic switch with no prefix size is also `rule_id: no-switch-cost`.
 
+## Tool calls in the history
+
+Best does not step up to another provider in the main session once the history has a tool call or a tool result. `rule_id: no-switch-tool-history`
+
+This applies to every step-up rule above, floors and provider failures included. The reason is Google's 400, "Function call is missing a thought_signature": Gemini rejects a tool call it did not sign, and the plugin does not edit Pi's request to add a signature. Before the first tool call there is nothing to reject, so a step up on the first call is allowed. After that, the way to the higher model is a sub-task: a fresh context that starts from a written spec.
+
+Going back to the previous model after an error, and stepping down, are not blocked by this rule.
+
 ## Step down
 
 Best leaves the higher model only when all of these are true:

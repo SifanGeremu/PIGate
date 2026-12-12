@@ -297,3 +297,29 @@ test("rule ids in decide.ts and policy.yaml are the same set", () => {
   for (const rule of used) assert.ok(policy.rules.includes(rule), `${rule} is in code but not in policy.yaml`);
   for (const rule of policy.rules) assert.ok(src.includes(`"${rule}"`), `${rule} is in policy.yaml but not in code`);
 });
+
+test("with tool calls in the history, every step up to the other provider is refused", () => {
+  const history = { toolCallsInHistory: true, prefixTokens: 33_000 };
+  const cases = [
+    { name: "engine", over: {}, engine: stub(HIGHER_MODEL, 0.95) },
+    { name: "floor", over: { paths: ["payments/charge.ts"] }, engine: stub(LOWER_MODEL) },
+    { name: "failure", over: { lastStatus: 413 }, engine: stub(LOWER_MODEL, 0.2) },
+    { name: "latency", over: { lastLatencyMs: 30_000 }, engine: stub(LOWER_MODEL, 0.2) },
+  ];
+  for (const { name, over, engine } of cases) {
+    const decision = decide(session({ ...history, ...over }), { engine, policy });
+    assert.equal(decision.ruleId, "no-switch-tool-history", name);
+    assert.equal(decision.action, "stay", name);
+    assert.equal(decision.model.tier, "lower", name);
+  }
+  const first = decide(session({ ...history, toolCallsInHistory: false, paths: ["payments/charge.ts"] }), { engine: stub(LOWER_MODEL), policy });
+  assert.equal(first.ruleId, "step-up-floor", "no tool calls yet, so the floor can still step up");
+});
+
+test("tool calls in the history do not block stepping down", () => {
+  const decision = decide(
+    session({ current: HIGHER_MODEL, keySlot: "google#0", cache: "warm", prefixTokens: 1000, sinceStepUp: 5, toolCallsInHistory: true }),
+    { engine: stub(LOWER_MODEL), policy },
+  );
+  assert.equal(decision.ruleId, "step-down");
+});
