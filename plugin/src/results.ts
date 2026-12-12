@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { referenceForConfig, type PricedCall } from "./core/listPrice.ts";
+import { referenceForConfig, taskListPriceUsd, type PricedCall } from "./core/listPrice.ts";
 import { PRICE_CHECKED_AT, priceGap } from "./prices.ts";
 import { readTraces, TRACE_FIELDS, type TraceRecord } from "./pi/traces.ts";
 import { assertNoKeyMaterial } from "./secrets.ts";
@@ -183,4 +183,63 @@ function assertBestTrace(path: string, id: string): TraceRecord[] {
     }
   }
   return lines;
+}
+
+/**
+ * Smoke check. Reads one smoke run's trace, receipt, and Harbor output, and says whether the
+ * cost total, the receipt, and Harbor's own token totals agree. Writes nothing and invents nothing.
+ * It is not RESULTS.md and does not read HELDOUT.md or runs/.
+ */
+export function renderSmoke(dir: string, id: string): { markdown: string; agrees: boolean } {
+  const trace = readTraces(join(dir, "smoke-traces", `${id}.jsonl`));
+  if (trace.length === 0) throw new Error(`no smoke trace for ${id}`);
+  const receipt = JSON.parse(readFileSync(join(dir, "smoke-traces", `${id}.receipt.json`), "utf8")) as {
+    reference_usd: number;
+    calls: number;
+    switches: number;
+  };
+  const withUsage = trace.filter((record) => record.usage);
+  const perCall = withUsage.reduce((sum, record) => sum + (record.reference_usd ?? 0), 0);
+  const list = taskListPriceUsd(withUsage.map((record) => ({ model: record.model, usage: record.usage! })));
+  const sum = (pick: (u: NonNullable<TraceRecord["usage"]>) => number) => withUsage.reduce((n, record) => n + pick(record.usage!), 0);
+  const tokens = { input: sum((u) => u.input), output: sum((u) => u.output), cacheRead: sum((u) => u.cacheRead), cacheWrite: sum((u) => u.cacheWrite) };
+
+  const jobs = join(dir, "smoke-runs", id, "harbor");
+  const trial = readdirSync(jobs).flatMap((job) => readdirSync(join(jobs, job)).map((name) => join(jobs, job, name))).find((path) => statSync(path).isDirectory() && existsSync(join(path, "agent", "trajectory.json")));
+  if (!trial) throw new Error(`no Harbor trajectory under ${jobs}`);
+  const harbor = (JSON.parse(readFileSync(join(trial, "agent", "trajectory.json"), "utf8")) as { final_metrics: { total_prompt_tokens: number; total_completion_tokens: number; total_cached_tokens: number } }).final_metrics;
+  const reward = readFileSync(join(trial, "verifier", "reward.txt"), "utf8").trim();
+
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-12;
+  const checks: [string, string, string, boolean][] = [
+    ["list-price total: trace calls summed vs receipt", String(list.usd), String(receipt.reference_usd), near(list.usd, receipt.reference_usd)],
+    ["list-price total: each record's reference_usd summed vs receipt", String(perCall), String(receipt.reference_usd), near(perCall, receipt.reference_usd)],
+    ["calls with usage: trace vs receipt", String(withUsage.length), String(receipt.calls), withUsage.length === receipt.calls],
+    ["switches: trace vs receipt", String(trace.filter((r) => r.action === "switch").length), String(receipt.switches), trace.filter((r) => r.action === "switch").length === receipt.switches],
+    ["prompt tokens: trace input + cache read vs Harbor", String(tokens.input + tokens.cacheRead), String(harbor.total_prompt_tokens), tokens.input + tokens.cacheRead === harbor.total_prompt_tokens],
+    ["completion tokens: trace vs Harbor", String(tokens.output), String(harbor.total_completion_tokens), tokens.output === harbor.total_completion_tokens],
+    ["cache-read tokens: trace vs Harbor", String(tokens.cacheRead), String(harbor.total_cached_tokens), tokens.cacheRead === harbor.total_cached_tokens],
+    ["missing list price", String(list.missing), String(receipt.missing_reference ?? 0), list.missing === (receipt.missing_reference ?? 0)],
+  ];
+  const rows = trace.map((r) => {
+    const u = r.usage;
+    return `| ${r.turn_index} | ${r.rule_id} | ${r.action} | ${r.model.id} | ${u ? u.input : "n/a"} | ${u ? u.output : "n/a"} | ${u ? u.cacheRead : "n/a"} | ${u ? u.cacheWrite : "n/a"} | ${r.reference_usd ?? "n/a"} | ${r.error ? r.error.replaceAll("|", "/").replace(/\s+/g, " ").slice(0, 80) : ""} |`;
+  });
+  const markdown = [
+    `# Smoke check: ${id}`,
+    "",
+    "Generated from smoke-traces/ and smoke-runs/. Not RESULTS.md. Not a held-out run.",
+    "",
+    `Verifier reward: ${reward}`,
+    "",
+    "| turn | rule | action | model | input | output | cache read | cache write | reference_usd | error |",
+    "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |",
+    ...rows,
+    "",
+    "| check | left | right | agree |",
+    "| --- | ---: | ---: | --- |",
+    ...checks.map(([name, a, b, ok]) => `| ${name} | ${a} | ${b} | ${ok ? "yes" : "NO"} |`),
+    "",
+  ].join("\n");
+  return { markdown, agrees: checks.every((c) => c[3]) };
 }

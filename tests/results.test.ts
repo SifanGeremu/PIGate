@@ -7,7 +7,7 @@ import { decide } from "../plugin/src/core/decide.ts";
 import { referenceForConfig, taskListPriceUsd } from "../plugin/src/core/listPrice.ts";
 import { buildReceipt } from "../plugin/src/pi/receipt.ts";
 import { traceFromDecision, writeTraces, type TraceRecord } from "../plugin/src/pi/traces.ts";
-import { renderResults } from "../plugin/src/results.ts";
+import { renderResults, renderSmoke } from "../plugin/src/results.ts";
 import { session, stub, HIGHER_MODEL, LOWER_MODEL } from "./session.ts";
 
 function result(id: string, config: string, passed: boolean, reference: number, receipt: unknown) {
@@ -126,4 +126,36 @@ test("a missing held-out id, an extra id, or a missing trace is refused", () => 
   fixture(noTrace, ["ok"]);
   writeFileSync(join(noTrace, "traces", "ok.jsonl"), "");
   assert.throws(() => renderResults(noTrace), /empty|outcome/);
+});
+
+test("the smoke check agrees on a consistent run and flags a receipt that does not match", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pigate-smoke-"));
+  const id = "smoke-1";
+  const usage = { input: 1000, output: 100, cacheRead: 500, cacheWrite: 0 };
+  const records = [0, 1].map((turn) => {
+    const record = blank(id, turn);
+    record.usage = usage;
+    record.reference_usd = taskListPriceUsd([{ model: record.model, usage }]).usd;
+    return record;
+  });
+  mkdirSync(join(dir, "smoke-traces"), { recursive: true });
+  writeTraces(join(dir, "smoke-traces", `${id}.jsonl`), records);
+  const receipt = buildReceipt(records);
+  const writeReceipt = (value: unknown) => writeFileSync(join(dir, "smoke-traces", `${id}.receipt.json`), JSON.stringify(value));
+  const trial = join(dir, "smoke-runs", id, "harbor", "job", "trial");
+  mkdirSync(join(trial, "agent"), { recursive: true });
+  mkdirSync(join(trial, "verifier"), { recursive: true });
+  writeFileSync(join(trial, "verifier", "reward.txt"), "1");
+  writeFileSync(
+    join(trial, "agent", "trajectory.json"),
+    JSON.stringify({ final_metrics: { total_prompt_tokens: 3000, total_completion_tokens: 200, total_cached_tokens: 1000 } }),
+  );
+
+  writeReceipt(receipt);
+  const ok = renderSmoke(dir, id);
+  assert.equal(ok.agrees, true);
+  assert.match(ok.markdown, /Verifier reward: 1/);
+
+  writeReceipt({ ...receipt, reference_usd: receipt.reference_usd + 0.01 });
+  assert.equal(renderSmoke(dir, id).agrees, false);
 });
