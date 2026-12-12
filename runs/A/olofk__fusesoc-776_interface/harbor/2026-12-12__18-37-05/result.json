@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "125e2cbe-7948-418f-8596-1d28f8fc88d2",
+    "started_at": "2026-12-12T18:37:17.833888",
+    "updated_at": "2026-12-12T18:43:12.352461",
+    "finished_at": "2026-12-12T18:43:12.352461",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "pi__gpt-6.2-sol__swe-rebench/swe-rebench-leaderboard": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "olofk__fusesoc-776_interface__Vj6oPZj"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 310004,
+        "n_cache_tokens": 281779,
+        "n_output_tokens": 3628,
+        "cost_usd": 0.1349949
+    }
+}

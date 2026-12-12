@@ -84,3 +84,13 @@ test("an OpenAI key shape and an OPENAI_API_KEY assignment are caught, a templat
   writeFileSync(join(dir, "runs", "A", "leak.txt"), `key sk-proj-${"a1B2".repeat(15)}\n`);
   assert.throws(() => assertNoKeyMaterial(dir));
 });
+
+test("YouTube's public INNERTUBE_API_KEY in a transcript is not a leak, a bare AIza key still is", () => {
+  const dir = tree();
+  mkdirSync(join(dir, "runs", "A"), { recursive: true });
+  const fake = `AIza${"b1C2".repeat(9)}`;
+  writeFileSync(join(dir, "runs", "A", "page.json"), `{"INNERTUBE_API_KEY\\":\\"${fake}\\"}`);
+  assertNoKeyMaterial(dir);
+  writeFileSync(join(dir, "runs", "A", "bare.txt"), `key ${fake}\n`);
+  assert.throws(() => assertNoKeyMaterial(dir));
+});

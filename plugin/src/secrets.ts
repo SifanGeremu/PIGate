@@ -61,6 +61,9 @@ function scan(dir: string, exact: string[]): void {
     // stored. Elsewhere (Pi's transcripts, a trace's task-text excerpt) it is the task's own source text, and a
     // task about API keys has lines like `OPENROUTER_API_KEY=sk-test`. Real values are still caught everywhere
     // by the exact match above and by the provider key shapes below.
+    // YouTube's web page carries a public INNERTUBE_API_KEY (an AIza... string). The ytmusicapi task fetches
+    // that page, so it shows up in Pi's transcript. It is not ours: the exact-value check above stays on.
+    text = text.replace(/INNERTUBE_API_KEY[\\"':\s]+AIza[0-9A-Za-z\-_]+/g, "INNERTUBE_API_KEY");
     const harborConfig = /(?:^|\/)(?:config|lock)\.json$/.test(path) && !path.includes("/agent/");
     if ((harborConfig && KEY_ASSIGNMENT.test(text)) || PROVIDER_KEY.test(text) || REDACTED_FRAGMENT.test(text)) {
       throw new Error(`key-like text in ${path}`);

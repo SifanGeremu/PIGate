@@ -1,0 +1,1925 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a26add-37ee-7333-abcd-d80ba654bb4e",
+  "agent": {
+    "name": "pi",
+    "version": "1.9.1",
+    "model_name": "openai/gpt-6.2-sol"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-12T15:26:55.119Z",
+      "source": "user",
+      "message": "/tmp/copier._vcs.clone... directories er not being deleted after failed update\n### Describe the problem\n\n/tmp/copier._vcs.clone... directories er not being deleted after failed update.\nWe run batch updates of almost 200 subprojects in CI piplines. If it fails a number of times the disk runs full.\nTo do the cleanup outside of copier requires locks because of parallel processes and unknown directory names.\n\n\n### Template\n\nAny template\n\n### To Reproduce\n\nrun `copier update` in a subproject, kill it before it finishes.\n\n\n\n### Logs\n\n```console\n\n```\n\n### Expected behavior\n\ntmp directories are always deleted (optionally left for investigation if an option is provided).\n\n### Screenshots/screencasts/logs\n\n_No response_\n\n### Operating system\n\nLinux\n\n### Operating system distribution and version\n\nFedora, CentOS, RHEL\n\n### Copier version\n\n9.14.3\n\n### Python version\n\n3.12.x,  3.13.11\n\n### Installation method\n\npip+pypi\n\n### Additional context\n\nuv installed also fails",
+      "extra": {
+        "pi_event_id": "51fc5743",
+        "pi_parent_id": "a2e6661b"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-12T15:26:58.655Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_f5046c6fecc149f09e2c652556e490c9|fc_0b9dae5e3a55b2c5016b1d67c20fa487d0a2001e7ce49d37e1",
+          "function_name": "bash",
+          "arguments": {
+            "command": "git status --short; ls; ls copier; rg -n 'mkdtemp|TemporaryDirectory|SIGTERM|KeyboardInterrupt|cleanup' src copier tests",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_f5046c6fecc149f09e2c652556e490c9|fc_0b9dae5e3a55b2c5016b1d67c20fa487d0a2001e7ce49d37e1",
+            "content": "CHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.md\ncopier\ndevbox.json\ndevbox.lock\ndevtasks.py\ndocs\nimg\nmkdocs.yml\nmkdocs_hooks.py\npyproject.toml\nrenovate.json\ntests\nuv.lock\n__init__.py\n__main__.py\n_cli.py\n_deprecation.py\n_jinja_ext.py\n_main.py\n_settings.py\n_subproject.py\n_template.py\n_tools.py\n_types.py\n_user_data.py\n_vcs.py\ncli.py\nerrors.py\njinja_ext.py\nmain.py\npy.typed\nsettings.py\nsubproject.py\ntemplate.py\ntools.py\ntypes.py\nuser_data.py\nvcs.py\n/bin/bash: line 1: rg: command not found\n\n\nCommand exited with code 127",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1422,
+        "completion_tokens": 53,
+        "cached_tokens": 0,
+        "cost_usd": 0.0040835,
+        "extra": {
+          "cache_write_tokens": 1419,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1475
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "ed49d8c2",
+        "pi_parent_id": "51fc5743",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67c10e5087d08161c51590a8d764",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-12T15:27:01.578Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_afb956ce20ce494782a1f2c07347a0ee|fc_0b9dae5e3a55b2c5016b1d67c50dec87d0a95720e8fc2d94ae",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -RnE 'mkdtemp|TemporaryDirectory|SIGTERM|KeyboardInterrupt|cleanup' copier tests; git status -sb; ls -a",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_afb956ce20ce494782a1f2c07347a0ee|fc_0b9dae5e3a55b2c5016b1d67c50dec87d0a95720e8fc2d94ae",
+            "content": "copier/errors.py:128:class CopierAnswersInterrupt(CopierError, KeyboardInterrupt):\ncopier/errors.py:131:    It typically follows a KeyboardInterrupt (i.e. ctrl-c) and provides an\ncopier/errors.py:132:    opportunity for the caller to conduct additional cleanup, such as writing\ncopier/_cli.py:83:        except KeyboardInterrupt:\ncopier/_cli.py:225:    cleanup_on_error = cli.Flag(\ncopier/_cli.py:226:        [\"-C\", \"--no-cleanup\"],\ncopier/_cli.py:266:                cleanup_on_error=self.cleanup_on_error,\ncopier/_template.py:224:    def _cleanup(self) -> None:\ncopier/_subproject.py:37:    _cleanup_hooks: list[Callable[[], None]] = field(default_factory=list, init=False)\ncopier/_subproject.py:51:    def _cleanup(self) -> None:\ncopier/_subproject.py:53:        for method in self._cleanup_hooks:\ncopier/_subproject.py:80:            self._cleanup_hooks.append(result._cleanup)\ncopier/_main.py:20:from tempfile import TemporaryDirectory\ncopier/_main.py:177:        cleanup_on_error:\ncopier/_main.py:180:            See [cleanup_on_error][].\ncopier/_main.py:243:    cleanup_on_error: bool = True\ncopier/_main.py:256:    _cleanup_hooks: list[Callable[[], None]] = field(default_factory=list, init=False)\ncopier/_main.py:281:                self._cleanup()\ncopier/_main.py:284:        self._cleanup()\ncopier/_main.py:286:    def _cleanup(self) -> None:\ncopier/_main.py:287:        \"\"\"Execute all stored cleanup methods.\"\"\"\ncopier/_main.py:288:        for method in self._cleanup_hooks:\ncopier/_main.py:441:                \"cleanup_on_error\": lambda: self.cleanup_on_error,\ncopier/_main.py:652:            except KeyboardInterrupt as err:\ncopier/_main.py:1193:        self._cleanup_hooks.append(result._cleanup)\ncopier/_main.py:1205:        self._cleanup_hooks.append(result._cleanup)\ncopier/_main.py:1258:            if not was_existing and self.cleanup_on_error:\ncopier/_main.py:1351:            TemporaryDirectory(\ncopier/_main.py:1354:            TemporaryDirectory(\ncopier/_main.py:1675:    cleanup_on_error: bool = True,\ncopier/_main.py:1703:        cleanup_on_error=cleanup_on_error,\ncopier/_main.py:1726:    cleanup_on_error: bool = True,\ncopier/_main.py:1754:        cleanup_on_error=cleanup_on_error,\ncopier/_main.py:1778:    cleanup_on_error: bool = True,\ncopier/_main.py:1808:        cleanup_on_error=cleanup_on_error,\ncopier/_vcs.py:9:from tempfile import TemporaryDirectory, mkdtemp\ncopier/_vcs.py:95:    with TemporaryDirectory(prefix=f\"{__name__}.is_git_bundle.\") as dirname:\ncopier/_vcs.py:193:    location = mkdtemp(prefix=f\"{__name__}.clone.\")\ntests/test_cli.py:390:    -C, --no-cleanup                On error, do not delete destination if it\ntests/test_config.py:326:        {\"cleanup_on_error\": \"not_a_bool\"},\ntests/test_cleanup.py:9:def test_cleanup(tmp_path: Path) -> None:\ntests/test_cleanup.py:13:        copier.run_copy(\"./tests/demo_cleanup\", dst, quiet=True, unsafe=True)\ntests/test_cleanup.py:17:def test_do_not_cleanup(tmp_path: Path) -> None:\ntests/test_cleanup.py:22:            \"./tests/demo_cleanup\", dst, quiet=True, unsafe=True, cleanup_on_error=False\ntests/test_cleanup.py:27:def test_no_cleanup_when_folder_existed(tmp_path: Path) -> None:\ntests/test_cleanup.py:33:            \"./tests/demo_cleanup\",\ntests/test_cleanup.py:37:            cleanup_on_error=True,\ntests/test_cleanup.py:43:def test_no_cleanup_when_template_in_parent_folder(tmp_path: Path) -> None:\ntests/test_tools.py:3:from tempfile import TemporaryDirectory\ntests/test_tools.py:23:    with TemporaryDirectory() as tmp_dir:\ntests/test_tools.py:35:    with TemporaryDirectory() as tmp_dir:\ntests/test_symlinks.py:611:        run_copy(str(src), dst, defaults=True, overwrite=True, cleanup_on_error=False)\ntests/test_interrupts.py:18:        KeyboardInterrupt,\ntests/test_interrupts.py:22:    tmp_path_factory: pytest.TempPathFactory, side_effect: KeyboardInterrupt\ntests/test_interrupts.py:38:        with pytest.raises(KeyboardInterrupt):\ntests/test_interrupts.py:65:            KeyboardInterrupt,\n## HEAD (no branch)\n.\n..\n.devcontainer\n.editorconfig\n.envrc\n.git\n.github\n.gitignore\n.gitpod.yml\n.pre-commit-config.yaml\n.prettierignore\n.prettierrc.yml\n.python-version\n.readthedocs.yml\n.vscode\nCHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.md\ncopier\ndevbox.json\ndevbox.lock\ndevtasks.py\ndocs\nimg\nmkdocs.yml\nmkdocs_hooks.py\npyproject.toml\nrenovate.json\ntests\nuv.lock",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1654,
+        "completion_tokens": 52,
+        "cached_tokens": 1419,
+        "cost_usd": 0.0012479000000000001,
+        "extra": {
+          "cache_write_tokens": 232,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 1706
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "52cfec40",
+        "pi_parent_id": "0a5561ff",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67c3c97887d0b5cba650d4da19cb",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-12T15:27:04.774Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e3eabc556772417fbc6773659755dc50|fc_0b9dae5e3a55b2c5016b1d67c69ca487d0b7303ba1f0be656b",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_vcs.py",
+            "offset": 135,
+            "limit": 125
+          }
+        },
+        {
+          "tool_call_id": "call_9940ca2a4035450793fda61c3e060c17|fc_0b9dae5e3a55b2c5016b1d67c89f6887d09cce7d9691580f71",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_template.py",
+            "offset": 185,
+            "limit": 135
+          }
+        },
+        {
+          "tool_call_id": "call_f34efa36afb04128a84c392284a2045a|fc_0b9dae5e3a55b2c5016b1d67c89f6887d0bb87a6e6873c92c7",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_main.py",
+            "offset": 253,
+            "limit": 52
+          }
+        },
+        {
+          "tool_call_id": "call_49d5d5bba58448579b0f88a0a19ef572|fc_0b9dae5e3a55b2c5016b1d67c89f6887d08c2356b11e590e9c",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_cli.py",
+            "offset": 1,
+            "limit": 123
+          }
+        },
+        {
+          "tool_call_id": "call_8fdab78fc2a044548eaf5cb253e37552|fc_0b9dae5e3a55b2c5016b1d67c89f6887d09bf7b428c75dd79c",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_subproject.py",
+            "offset": 1,
+            "limit": 105
+          }
+        },
+        {
+          "tool_call_id": "call_a4961dee0daa447595c7b9b5d3b32f2d|fc_0b9dae5e3a55b2c5016b1d67c89f6887d08c1f77cdeeb68635",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/test_interrupts.py",
+            "offset": 1,
+            "limit": 200
+          }
+        },
+        {
+          "tool_call_id": "call_1b68bfa25a424a4ab2ce85388b8ed507|fc_0b9dae5e3a55b2c5016b1d67c89f6887d0bd07146fcf77f7ab",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/__main__.py",
+            "offset": 1,
+            "limit": 100
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e3eabc556772417fbc6773659755dc50|fc_0b9dae5e3a55b2c5016b1d67c69ca487d0b7303ba1f0be656b",
+            "content": "def get_latest_tag(url: str, use_prereleases: OptBool = False) -> str:\n    \"\"\"Get latest git tag, sorted by PEP 440.\n\n    Args:\n        url:\n            Git-parseable URL of the repo. As returned by\n            [get_repo][copier.vcs.get_repo].\n        use_prereleases:\n            If `False`, skip prerelease git tags.\n\n    Returns:\n        The latest git tag, or `HEAD` if no valid tags are found.\n    \"\"\"\n    # For local Git repos, `git ls-remote` requires an absolute path to work correctly,\n    # it behaves unexpectedly with some relative paths, especially with parent path\n    # traversal.\n    #\n    # See:\n    # - https://github.com/copier-org/copier/issues/2589\n    # - https://stackoverflow.com/q/59981939\n    if isinstance(url, _PathStr):\n        url = Path(url).resolve().as_posix()\n    git = get_git()\n    all_tags = (\n        tag.split(\"\\t\", 1)[1].removeprefix(\"refs/tags/\")\n        for tag in git(\"ls-remote\", \"--tags\", \"--refs\", url).splitlines()\n    )\n    all_tags = (tag for tag in all_tags if valid_version(tag))\n    if not use_prereleases:\n        all_tags = (tag for tag in all_tags if not version.parse(tag).is_prerelease)\n    sorted_tags = sorted(all_tags, key=version.parse, reverse=True)\n    try:\n        return str(sorted_tags[0])\n    except IndexError:\n        print(\n            colors.warn | \"No git tags found in template; using HEAD as ref\",\n            file=sys.stderr,\n        )\n        return \"HEAD\"\n\n\ndef clone(url: str, ref: str = \"HEAD\") -> str:\n    \"\"\"Clone repo into some temporary destination.\n\n    Includes dirty changes for local templates by copying into a temp\n    directory and applying a wip commit there.\n\n    Args:\n        url:\n            Git-parseable URL of the repo. As returned by\n            [get_repo][copier.vcs.get_repo].\n        ref:\n            Reference to checkout. For Git repos, defaults to `HEAD`.\n    \"\"\"\n    git = get_git()\n    git_version = get_git_version()\n    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n    _clone = git[\"clone\", \"--no-checkout\", url, location]\n    # Faster clones if possible\n    if git_version >= Version(\"2.27\"):\n        if url_match := re.match(\"(file://)?(.*)\", url):\n            file_url = url_match.groups()[-1]\n        else:\n            file_url = url\n        if is_git_shallow_repo(file_url):\n            warn(\n                f\"The repository '{url}' is a shallow clone, this might lead to unexpected \"\n                \"failure or unusually high resource consumption.\",\n                ShallowCloneWarning,\n            )\n        else:\n            _clone = _clone[\"--filter=blob:none\"]\n    _clone()\n    # Include dirty changes if checking out a local HEAD\n    url_abspath = Path(url).absolute()\n    if ref == \"HEAD\" and url_abspath.is_dir():\n        is_dirty = False\n        with local.cwd(url):\n            is_dirty = bool(git(\"status\", \"--porcelain\").strip())\n        if is_dirty:\n            with local.cwd(location):\n                git(\"--git-dir=.git\", f\"--work-tree={url_abspath}\", \"add\", \"-A\")\n                git(\n                    \"--git-dir=.git\",\n                    f\"--work-tree={url_abspath}\",\n                    \"commit\",\n                    \"-m\",\n                    \"Copier automated commit for draft changes\",\n                    \"--no-verify\",\n                    \"--no-gpg-sign\",\n                )\n                warn(\n                    \"Dirty template changes included automatically.\",\n                    DirtyLocalWarning,\n                )\n\n    with local.cwd(location):\n        ## The `git checkout -f <ref>` command doesn't works when repo is local, dirty\n        ## and core.fsmonitor is enabled\n        ## ref: https://github.com/copier-org/copier/issues/1887\n        git(\"-c\", \"core.fsmonitor=false\", \"checkout\", \"-f\", ref)\n        git(\"submodule\", \"update\", \"--checkout\", \"--init\", \"--recursive\", \"--force\")\n\n    return location\n\n\ndef valid_version(version_: str) -> bool:\n    \"\"\"Tell if a string is a valid [PEP 440][] version specifier.\n\n    [PEP 440]: https://peps.python.org/pep-0440/\n    \"\"\"\n    try:\n        version.parse(version_)\n    except InvalidVersion:\n        return False\n    return True",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_9940ca2a4035450793fda61c3e060c17|fc_0b9dae5e3a55b2c5016b1d67c89f6887d09cce7d9691580f71",
+            "content": "\"\"\"Object that represents a template and its current state.\n\n    See [configuring a template][configuring-a-template].\n\n    Attributes:\n        url:\n            Absolute origin that points to the template.\n\n            It can be:\n\n            - A local path.\n            - A Git url. Note: if something fails, prefix the URL with `git+`.\n\n        ref:\n            The tag to checkout in the template.\n\n            Only used if `url` points to a VCS-tracked template.\n\n            If `None`, then it will checkout the latest tag, sorted by PEP440.\n            Otherwise it will checkout the reference used here.\n\n            Usually it should be a tag, or `None`.\n\n        use_prereleases:\n            When `True`, the template's *latest* release will consider prereleases.\n\n            Only used if:\n\n            - `url` points to a VCS-tracked template\n            - `ref` is `None`.\n\n            Helpful if you want to test templates before doing a proper release, but you\n            need some features that require a proper PEP440 version identifier.\n    \"\"\"\n\n    url: str\n    ref: str | None = None\n    use_prereleases: bool = False\n\n    def _cleanup(self) -> None:\n        if temp_clone := self._temp_clone():\n            if sys.version_info >= (3, 12):\n                rmtree(\n                    temp_clone,\n                    ignore_errors=False,\n                    onexc=handle_remove_readonly,\n                )\n            else:\n                rmtree(\n                    temp_clone,\n                    ignore_errors=False,\n                    onerror=handle_remove_readonly,\n                )\n\n    def _temp_clone(self) -> Path | None:\n        \"\"\"Get the path to the temporary clone of the template.\n\n        If the template hasn't yet been cloned, or if it was a local template,\n        then there's no temporary clone and this will return `None`.\n        \"\"\"\n        if \"local_abspath\" not in self.__dict__:\n            return None\n        original_path = Path(self.url).expanduser()\n        with suppress(OSError):  # triggered for URLs on Windows\n            original_path = original_path.resolve()\n        if (clone_path := self.local_abspath) != original_path:\n            return clone_path\n        return None\n\n    @cached_property\n    def _raw_config(self) -> AnyByStrDict:\n        \"\"\"Get template configuration, raw.\n\n        It reads [the `copier.yml` file][the-copieryml-file].\n        \"\"\"\n        conf_paths = [\n            p\n            for p in self.local_abspath.glob(\"copier.*\")\n            if p.is_file() and re.match(r\"\\.ya?ml\", p.suffix, re.I)\n        ]\n        if len(conf_paths) > 1:\n            raise MultipleConfigFilesError(conf_paths)\n        elif len(conf_paths) == 1:\n            return load_template_config(conf_paths[0])\n        return {}\n\n    @cached_property\n    def answers_relpath(self) -> Path:\n        \"\"\"Get the answers file relative path, as specified in the template.\n\n        If not specified, returns the default `.copier-answers.yml`.\n\n        See [answers_file][].\n        \"\"\"\n        result = Path(self.config_data.get(\"answers_file\", \".copier-answers.yml\"))\n        assert not result.is_absolute()\n        return result\n\n    @cached_property\n    def commit(self) -> str | None:\n        \"\"\"If the template is VCS-tracked, get its commit description.\"\"\"\n        if self.vcs == \"git\":\n            with local.cwd(self.local_abspath):\n                return get_git()(\"describe\", \"--tags\", \"--always\").strip()\n        return None\n\n    @cached_property\n    def commit_hash(self) -> str | None:\n        \"\"\"If the template is VCS-tracked, get its commit full hash.\"\"\"\n        if self.vcs == \"git\":\n            return get_git()(\"-C\", self.local_abspath, \"rev-parse\", \"HEAD\").strip()\n        return None\n\n    @cached_property\n    def config_data(self) -> AnyByStrDict:\n        \"\"\"Get config from the template.\n\n        It reads [the `copier.yml` file][the-copieryml-file] to get its\n        [settings][available-settings].\n        \"\"\"\n        result = filter_config(self._raw_config)[0]\n        with suppress(KeyError):\n            verify_copier_version(result[\"min_copier_version\"])\n        return result\n\n    @cached_property\n    def envops(self) -> Mapping[str, Any]:\n        \"\"\"Get the Jinja configuration specified in the template, or default values.\n\n        See [envops][].\n        \"\"\"\n        result = self.config_data.get(\"envops\", {})\n        # NOTE: we want to keep trailing newlines in templates as this is what a\n        #       user will most likely expects as a default.\n        #       See https://github.com/copier-org/copier/issues/464\n\n[348 more lines in file. Use offset=320 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_f34efa36afb04128a84c392284a2045a|fc_0b9dae5e3a55b2c5016b1d67c89f6887d0bb87a6e6873c92c7",
+            "content": "skip_tasks: bool = False\n\n    answers: AnswersMap = field(default_factory=AnswersMap, init=False)\n    _cleanup_hooks: list[Callable[[], None]] = field(default_factory=list, init=False)\n\n    def __enter__(self) -> Worker:\n        \"\"\"Allow using worker as a context manager.\"\"\"\n        return self\n\n    @overload\n    def __exit__(self, type: None, value: None, traceback: None) -> None: ...\n\n    @overload\n    def __exit__(\n        self, type: type[BaseException], value: BaseException, traceback: TracebackType\n    ) -> None: ...\n\n    def __exit__(\n        self,\n        type: type[BaseException] | None,\n        value: BaseException | None,\n        traceback: TracebackType | None,\n    ) -> None:\n        \"\"\"Clean up garbage files after worker usage ends.\"\"\"\n        if value is not None:\n            # exception was raised from code inside context manager:\n            # try to clean up, ignoring any exception, then re-raise\n            with suppress(Exception):\n                self._cleanup()\n            raise value\n        # otherwise clean up and let any exception bubble up\n        self._cleanup()\n\n    def _cleanup(self) -> None:\n        \"\"\"Execute all stored cleanup methods.\"\"\"\n        for method in self._cleanup_hooks:\n            method()\n\n    def _check_unsafe(self, mode: Operation) -> None:\n        \"\"\"Check whether a template uses unsafe features.\"\"\"\n        if self.unsafe or is_trusted_repository(self.settings.trust, self.template.url):\n            return\n        features: set[str] = set()\n        if self.template.jinja_extensions:\n            features.add(\"jinja_extensions\")\n        if self.template.tasks and not self.skip_tasks:\n            features.add(\"tasks\")\n        if mode == \"update\" and self.subproject.template:\n            if self.subproject.template.jinja_extensions:\n                features.add(\"jinja_extensions\")\n            if self.subproject.template.tasks:\n                features.add(\"tasks\")\n\n[1610 more lines in file. Use offset=305 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_49d5d5bba58448579b0f88a0a19ef572|fc_0b9dae5e3a55b2c5016b1d67c89f6887d08c2356b11e590e9c",
+            "content": "\"\"\"Command line entrypoint. This module declares the Copier CLI applications.\n\nBasically, there are 4 different commands you can run:\n\n-   `copier`, the main app, which is a shortcut for the\n    `copy` and `update` subapps.\n\n    If the destination project is found and has [an answers\n    file][the-copier-answersyml-file] with enough information, it will become a\n    shortcut for `copier update`.\n\n    Otherwise it will be a shortcut for `copier copy`.\n\n    !!! example\n\n        ```sh\n        # Copy a new project\n        copier gh:copier-org/autopretty my-project\n        # Update it\n        cd my-project\n        copier\n        ```\n\n-   `copier copy`, used to bootstrap a new project from\n    a template.\n\n    !!! example\n\n        ```sh\n        copier copy gh:copier-org/autopretty my-project\n        ```\n\n-   `copier update` to update a preexisting\n    project to a newer version of its template.\n\n    !!! example\n\n        ```sh\n        copier update\n        ```\n\n-   `copier check-update` to check if a preexisting\n    project is using the latest version of its template.\n\n    !!! example\n\n        ```sh\n        copier check-update\n        ```\n\nBelow are the docs of each one of those.\n\nCLI help generated from `copier --help-all`:\n\n```sh exec=\"on\" result=\"text\"\ncopier --help-all\n```\n\"\"\"\n\nimport json\nimport sys\nfrom collections.abc import Callable, Iterable\nfrom os import PathLike\nfrom pathlib import Path\nfrom textwrap import dedent\n\nimport yaml\nfrom plumbum import cli, colors\n\nfrom ._main import get_update_data, run_copy, run_recopy, run_update\nfrom ._tools import copier_version, try_enum\nfrom ._types import AnyByStrDict, VcsRef\nfrom .errors import UnsafeTemplateError, UserMessageError\n\n\ndef _handle_exceptions(method: Callable[[], int | None]) -> int:\n    \"\"\"Handle exceptions while running a method.\"\"\"\n    try:\n        try:\n            exit_code = method()\n            if exit_code is not None:\n                return exit_code\n        except KeyboardInterrupt:\n            raise UserMessageError(\"Execution stopped by user\")\n    except UserMessageError as error:\n        print(colors.red | error.message, file=sys.stderr)\n        return 1\n    except UnsafeTemplateError as error:\n        print(colors.red | \"\\n\".join(error.args), file=sys.stderr)\n        # DOCS https://github.com/copier-org/copier/issues/1328#issuecomment-1723214165\n        return 0b100\n    return 0\n\n\nclass CopierApp(cli.Application):  # type: ignore[misc]\n    \"\"\"The Copier CLI application.\"\"\"\n\n    DESCRIPTION = \"Create a new project from a template.\"\n    DESCRIPTION_MORE = dedent(\n        \"\"\"\\\n            Docs in https://copier.readthedocs.io/\n\n            \"\"\"\n    ) + (\n        colors.yellow\n        | dedent(\n            \"\"\"\\\n                WARNING! Use only trusted project templates, as they might\n                execute code with the same level of access as your user.\\n\n                \"\"\"\n        )\n    )\n    VERSION = copier_version()\n    CALL_MAIN_IF_NESTED_COMMAND = False\n\n\nclass _Subcommand(cli.Application):  # type: ignore[misc]\n    \"\"\"Base class for Copier subcommands.\"\"\"\n\n    def __init__(self, executable: PathLike[str]) -> None:\n        self.data: AnyByStrDict = {}\n        super().__init__(executable)\n\n\n[415 more lines in file. Use offset=124 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_8fdab78fc2a044548eaf5cb253e37552|fc_0b9dae5e3a55b2c5016b1d67c89f6887d09bf7b428c75dd79c",
+            "content": "\"\"\"Objects to interact with subprojects.\n\nA *subproject* is a project that gets rendered and/or updated with Copier.\n\"\"\"\n\nfrom __future__ import annotations\n\nfrom collections.abc import Callable\nfrom dataclasses import field\nfrom functools import cached_property\nfrom pathlib import Path\n\nfrom plumbum.machines import local\nfrom pydantic.dataclasses import dataclass\n\nfrom ._template import Template\nfrom ._types import AbsolutePath, AnyByStrDict, VCSTypes\nfrom ._user_data import load_answersfile_data\nfrom ._vcs import get_git, is_in_git_repo\n\n\n@dataclass\nclass Subproject:\n    \"\"\"Object that represents the subproject and its current state.\n\n    Attributes:\n        local_abspath:\n            Absolute path on local disk pointing to the subproject root folder.\n\n        answers_relpath:\n            Relative path to [the answers file][the-copier-answersyml-file].\n    \"\"\"\n\n    local_abspath: AbsolutePath\n    answers_relpath: Path = Path(\".copier-answers.yml\")\n\n    _cleanup_hooks: list[Callable[[], None]] = field(default_factory=list, init=False)\n\n    def is_dirty(self) -> bool:\n        \"\"\"Indicate if the local template root is dirty.\n\n        Only applicable for VCS-tracked templates.\n        \"\"\"\n        if self.vcs == \"git\":\n            with local.cwd(self.local_abspath):\n                return bool(\n                    get_git()(\"status\", self.local_abspath, \"--porcelain\").strip()\n                )\n        return False\n\n    def _cleanup(self) -> None:\n        \"\"\"Remove temporary files and folders created by the subproject.\"\"\"\n        for method in self._cleanup_hooks:\n            method()\n\n    @property\n    def _raw_answers(self) -> AnyByStrDict:\n        \"\"\"Get last answers, loaded raw as yaml.\"\"\"\n        try:\n            return load_answersfile_data(self.local_abspath, self.answers_relpath)\n        except OSError:\n            return {}\n\n    @cached_property\n    def last_answers(self) -> AnyByStrDict:\n        \"\"\"Last answers, excluding private ones (except _src_path and _commit).\"\"\"\n        return {\n            key: value\n            for key, value in self._raw_answers.items()\n            if key in {\"_src_path\", \"_commit\"} or not key.startswith(\"_\")\n        }\n\n    @cached_property\n    def template(self) -> Template | None:\n        \"\"\"Template, as it was used the last time.\"\"\"\n        last_url = self.last_answers.get(\"_src_path\")\n        last_ref = self.last_answers.get(\"_commit\")\n        if last_url:\n            result = Template(url=last_url, ref=last_ref)\n            self._cleanup_hooks.append(result._cleanup)\n            return result\n        return None\n\n    @cached_property\n    def vcs(self) -> VCSTypes | None:\n        \"\"\"VCS type of the subproject.\"\"\"\n        if is_in_git_repo(self.local_abspath):\n            return \"git\"\n        return None",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_a4961dee0daa447595c7b9b5d3b32f2d|fc_0b9dae5e3a55b2c5016b1d67c89f6887d08c1f77cdeeb68635",
+            "content": "from unittest.mock import Mock, patch\n\nimport pytest\n\nfrom copier._main import Worker\nfrom copier.errors import CopierAnswersInterrupt\n\nfrom .helpers import build_file_tree\n\n\n@pytest.mark.parametrize(\n    \"side_effect\",\n    [\n        # We override the prompt method from questionary to raise this\n        # exception and expect our surrounding machinery to re-raise\n        # it as a CopierAnswersInterrupt.\n        CopierAnswersInterrupt(Mock(), Mock(), Mock()),\n        KeyboardInterrupt,\n    ],\n)\ndef test_keyboard_interrupt(\n    tmp_path_factory: pytest.TempPathFactory, side_effect: KeyboardInterrupt\n) -> None:\n    src, dst = map(tmp_path_factory.mktemp, (\"src\", \"dst\"))\n    build_file_tree(\n        {\n            (src / \"copier.yml\"): (\n                \"\"\"\\\n                question:\n                    type: str\n                \"\"\"\n            ),\n        }\n    )\n    worker = Worker(str(src), dst, defaults=False)\n\n    with patch(\"copier._main.unsafe_prompt\", side_effect=side_effect):\n        with pytest.raises(KeyboardInterrupt):\n            worker.run_copy()\n\n\ndef test_multiple_questions_interrupt(tmp_path_factory: pytest.TempPathFactory) -> None:\n    src, dst = map(tmp_path_factory.mktemp, (\"src\", \"dst\"))\n    build_file_tree(\n        {\n            (src / \"copier.yml\"): (\n                \"\"\"\\\n                question1:\n                    type: str\n                question2:\n                    type: str\n                question3:\n                    type: str\n                \"\"\"\n            ),\n        }\n    )\n    worker = Worker(str(src), dst, defaults=False)\n\n    with patch(\n        \"copier._main.unsafe_prompt\",\n        side_effect=[\n            {\"question1\": \"foobar\"},\n            {\"question2\": \"yosemite\"},\n            KeyboardInterrupt,\n        ],\n    ):\n        with pytest.raises(CopierAnswersInterrupt) as err:\n            worker.run_copy()\n        assert err.value.answers.user == {\n            \"question1\": \"foobar\",\n            \"question2\": \"yosemite\",\n        }\n        assert err.value.template == worker.template",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_1b68bfa25a424a4ab2ce85388b8ed507|fc_0b9dae5e3a55b2c5016b1d67c89f6887d0bd07146fcf77f7ab",
+            "content": "\"\"\"Copier CLI entrypoint.\"\"\"\n\nfrom ._cli import CopierApp\n\nif __name__ == \"__main__\":\n    CopierApp.run()",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2864,
+        "completion_tokens": 198,
+        "cached_tokens": 1651,
+        "cost_usd": 0.0051760999999999995,
+        "extra": {
+          "cache_write_tokens": 1210,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 3062
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3a44ebac",
+        "pi_parent_id": "4130bbab",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67c6026887d0994da2128b92aaf4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-12T15:27:07.513Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_56ac120e4a994312bf5d82ea3a54797f|fc_0b9dae5e3a55b2c5016b1d67ca33ec87d0972fc88e1fdec67c",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -nE 'clone\\(|local_abspath|rmtree|handle_remove_readonly' copier/_template.py copier/_vcs.py; grep -nE 'def run|_handle_exceptions|\\[project.scripts\\]|copier =' copier/_cli.py pyproject.toml; grep -RnE '\\bclone\\(' tests copier | head -60; grep -n 'def handle_remove_readonly' copier/_tools.py; command -v uv; python --version; ls tests",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_56ac120e4a994312bf5d82ea3a54797f|fc_0b9dae5e3a55b2c5016b1d67ca33ec87d0972fc88e1fdec67c",
+            "content": "copier/_template.py:13:from shutil import rmtree\ncopier/_template.py:26:from ._tools import copier_version, handle_remove_readonly\ncopier/_template.py:225:        if temp_clone := self._temp_clone():\ncopier/_template.py:227:                rmtree(\ncopier/_template.py:230:                    onexc=handle_remove_readonly,\ncopier/_template.py:233:                rmtree(\ncopier/_template.py:236:                    onerror=handle_remove_readonly,\ncopier/_template.py:239:    def _temp_clone(self) -> Path | None:\ncopier/_template.py:245:        if \"local_abspath\" not in self.__dict__:\ncopier/_template.py:250:        if (clone_path := self.local_abspath) != original_path:\ncopier/_template.py:262:            for p in self.local_abspath.glob(\"copier.*\")\ncopier/_template.py:287:            with local.cwd(self.local_abspath):\ncopier/_template.py:295:            return get_git()(\"-C\", self.local_abspath, \"rev-parse\", \"HEAD\").strip()\ncopier/_template.py:563:    def local_abspath(self) -> Path:\ncopier/_template.py:572:                clone(\ncopier/_template.py:589:        :attr:`local_abspath`. Git always records executable-bit\ncopier/_template.py:606:            git = get_git(context_dir=self.local_abspath)\ncopier/_template.py:639:            with local.cwd(self.local_abspath):\ncopier/_vcs.py:178:def clone(url: str, ref: str = \"HEAD\") -> str:\ncopier/_vcs.py:209:    _clone()\ncopier/_cli.py:76:def _handle_exceptions(method: Callable[[], int | None]) -> int:\ncopier/_cli.py:275:        return _handle_exceptions(inner)\ncopier/_cli.py:352:        return _handle_exceptions(inner)\ncopier/_cli.py:437:        return _handle_exceptions(inner)\ncopier/_cli.py:537:        return _handle_exceptions(inner)\npyproject.toml:42:[project.scripts]\npyproject.toml:43:copier = \"copier.__main__:CopierApp.run\"\ntests/test_vcs.py:80:    tmp = clone(\"https://github.com/copier-org/copier.git\")\ntests/test_vcs.py:88:    tmp = clone(\"https://github.com/copier-org/copier.git\")\ntests/test_vcs.py:92:    local_tmp = clone(tmp)\ntests/test_vcs.py:115:        local_tmp = clone(str(src))\ntests/test_vcs.py:128:    # is not checked in `clone()`.\ntests/test_vcs.py:135:            local_tmp = clone(str(src_path))\ntests/test_vcs.py:138:        local_tmp = clone(str(src_path))\ncopier/_template.py:572:                clone(\ncopier/_vcs.py:178:def clone(url: str, ref: str = \"HEAD\") -> str:\n153:def handle_remove_readonly(\n/usr/local/bin/uv\nPython 3.12.4\n__init__.py\nconftest.py\ndemo\ndemo_cleanup\ndemo_config_empty\ndemo_data\ndemo_exclude\ndemo_exclude_negate\ndemo_extensions_additional\ndemo_extensions_default\ndemo_invalid\ndemo_legacy_migrations\ndemo_merge_options_from_answerfiles\ndemo_multi_config\ndemo_skip_dst\ndemo_skip_src\ndemo_transclude\ndemo_transclude_invalid\ndemo_transclude_invalid_multi\ndemo_transclude_nested_include\ndemo_updatediff_repo.bundle\nhelpers.py\nreference_files\ntest_answersfile.py\ntest_answersfile_templating.py\ntest_check_update.py\ntest_cleanup.py\ntest_cli.py\ntest_complex_questions.py\ntest_conditional_file_name.py\ntest_config.py\ntest_context.py\ntest_copy.py\ntest_demo_update_tasks.py\ntest_dirty_local.py\ntest_dynamic_file_structures.py\ntest_empty_suffix.py\ntest_exclude.py\ntest_imports.py\ntest_interrupts.py\ntest_jinja2_extensions.py\ntest_jinja2_undefined.py\ntest_legacy_migration.py\ntest_migrations.py\ntest_minimum_version.py\ntest_normal_jinja2.py\ntest_output.py\ntest_prompt.py\ntest_recopy.py\ntest_settings.py\ntest_settings_deprecated.py\ntest_subdirectory.py\ntest_symlinks.py\ntest_tasks.py\ntest_templated_prompt.py\ntest_tmpdir.py\ntest_tools.py\ntest_unsafe.py\ntest_updatediff.py\ntest_vcs.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 7387,
+        "completion_tokens": 125,
+        "cached_tokens": 2861,
+        "cost_usd": 0.0128496,
+        "extra": {
+          "cache_write_tokens": 4523,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 7512
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "0ed3df1b",
+        "pi_parent_id": "60a3ccc8",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67c98f0487d0b4592c870f0e4664",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-12T15:27:11.121Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_f08869c3a3b246ce86d9ececbbd9e45d|fc_0b9dae5e3a55b2c5016b1d67cd455487d09467c3735c98799a",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/test_tmpdir.py",
+            "offset": 1,
+            "limit": 230
+          }
+        },
+        {
+          "tool_call_id": "call_5d6f0f52cf6b4345a0a76a368ceed0f1|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d0b746d68794cc8639",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/test_vcs.py",
+            "offset": 1,
+            "limit": 179
+          }
+        },
+        {
+          "tool_call_id": "call_d55ea55d6db14c87ab4785bfc0bf4d04|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d09f3a4ecd34b78946",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_tools.py",
+            "offset": 1,
+            "limit": 210
+          }
+        },
+        {
+          "tool_call_id": "call_0cea1e56c7134a6c9e274f2d5123ef26|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d08f7cc1a7645793c2",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_template.py",
+            "offset": 540,
+            "limit": 53
+          }
+        },
+        {
+          "tool_call_id": "call_ffccf5f026fa46c1a4f8c95cffc3b0c4|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d09a3cab65bc30ac96",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_cli.py",
+            "offset": 338,
+            "limit": 210
+          }
+        },
+        {
+          "tool_call_id": "call_24b0123e8af14bd88d4b7ca8b9c6c5b4|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d083905536089442b9",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_main.py",
+            "offset": 1225,
+            "limit": 162
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_f08869c3a3b246ce86d9ececbbd9e45d|fc_0b9dae5e3a55b2c5016b1d67cd455487d09467c3735c98799a",
+            "content": "from pathlib import Path\n\nimport pytest\n\nfrom copier._cli import CopierApp\nfrom copier._main import run_copy, run_recopy, run_update\n\nfrom .helpers import build_file_tree, git\n\n\n@pytest.fixture(scope=\"module\")\ndef template_path(tmp_path_factory: pytest.TempPathFactory) -> str:\n    # V1 of the template\n    root = tmp_path_factory.mktemp(\"template\")\n    build_file_tree(\n        {\n            root / \"copier.yml\": \"favorite_app: Copier\",\n            root / \"fav.txt.jinja\": \"{{ favorite_app }}\",\n            root\n            / \"{{ _copier_conf.answers_file }}.jinja\": \"{{ _copier_answers|to_nice_yaml }}\",\n        }\n    )\n    _git = git[\"-C\", root]\n    _git(\"init\")\n    _git(\"add\", \"-A\")\n    _git(\"commit\", \"-m\", \"Initial commit\")\n    _git(\"tag\", \"v1\")\n    # V2 of the template\n    build_file_tree({root / \"v2\": \"true\"})\n    _git(\"add\", \"-A\")\n    _git(\"commit\", \"-m\", \"Second commit\")\n    _git(\"tag\", \"v2\")\n    return str(root)\n\n\ndef empty_dir(dir: Path) -> None:\n    assert dir.is_dir()\n    assert dir.exists()\n    assert len(list(dir.iterdir())) == 0\n\n\ndef test_api(\n    template_path: str,\n    tmp_path_factory: pytest.TempPathFactory,\n    monkeypatch: pytest.MonkeyPatch,\n) -> None:\n    tmp, dst = map(tmp_path_factory.mktemp, [\"tmp\", \"dst\"])\n    _git = git[\"-C\", dst]\n    # Mock tmp dir to assert it ends up clean\n    monkeypatch.setattr(\"tempfile.tempdir\", str(tmp))\n    # Copy\n    run_copy(template_path, dst, vcs_ref=\"v1\", quiet=True, defaults=True)\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert not (dst / \"v2\").exists()\n    _git(\"init\")\n    _git(\"add\", \"-A\")\n    _git(\"commit\", \"-m\", \"Initial commit\")\n    empty_dir(tmp)\n    # Recopy\n    run_recopy(dst, vcs_ref=\"v1\", quiet=True, defaults=True)\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert not (dst / \"v2\").exists()\n    empty_dir(tmp)\n    # Update\n    run_update(dst, quiet=True, defaults=True, overwrite=True)\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)\n\n\ndef test_cli(\n    template_path: str,\n    tmp_path_factory: pytest.TempPathFactory,\n    monkeypatch: pytest.MonkeyPatch,\n) -> None:\n    tmp, dst = map(tmp_path_factory.mktemp, [\"tmp\", \"dst\"])\n    _git = git[\"-C\", dst]\n    # Mock tmp dir to assert it ends up clean\n    monkeypatch.setattr(\"tempfile.tempdir\", str(tmp))\n    # Copy\n    run_result = CopierApp.run(\n        [\n            \"copier\",\n            \"copy\",\n            \"-fqrv1\",\n            template_path,\n            str(dst),\n        ],\n        exit=False,\n    )\n    assert run_result[1] == 0\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert not (dst / \"v2\").exists()\n    empty_dir(tmp)\n    _git(\"init\")\n    _git(\"add\", \"-A\")\n    _git(\"commit\", \"-m\", \"Initial commit\")\n    # Recopy\n    run_result = CopierApp.run([\"copier\", \"recopy\", \"-fqrv1\", str(dst)], exit=False)\n    assert run_result[1] == 0\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert not (dst / \"v2\").exists()\n    empty_dir(tmp)\n    # Update\n    run_result = CopierApp.run([\"copier\", \"update\", \"-fq\", str(dst)], exit=False)\n    assert run_result[1] == 0\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_5d6f0f52cf6b4345a0a76a368ceed0f1|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d0b746d68794cc8639",
+            "content": "import os\nimport shutil\nfrom collections.abc import Callable, Iterator, Sequence\nfrom pathlib import Path\nfrom unittest import mock\n\nimport pytest\nfrom packaging.version import Version\nfrom plumbum import local\nfrom pytest_gitconfig.plugin import GitConfig\n\nfrom copier import run_copy, run_update\nfrom copier._main import Worker\nfrom copier._user_data import load_answersfile_data\nfrom copier._vcs import (\n    clone,\n    get_git_version,\n    get_latest_tag,\n    get_repo,\n    is_git_repo_root,\n)\nfrom copier.errors import DirtyLocalWarning, ShallowCloneWarning\n\nfrom .helpers import build_file_tree, git, git_save\n\n\ndef test_get_repo() -> None:\n    get = get_repo\n\n    assert get(\"git@git.myproject.org:MyProject\") == \"git@git.myproject.org:MyProject\"\n    assert (\n        get(\"git://git.myproject.org/MyProject\") == \"git://git.myproject.org/MyProject\"\n    )\n    assert (\n        get(\"https://github.com/jpscaletti/copier.git\")\n        == \"https://github.com/jpscaletti/copier.git\"\n    )\n\n    assert (\n        get(\"https://github.com/jpscaletti/copier\")\n        == \"https://github.com/jpscaletti/copier.git\"\n    )\n    assert (\n        get(\"https://gitlab.com/gitlab-org/gitlab\")\n        == \"https://gitlab.com/gitlab-org/gitlab.git\"\n    )\n\n    assert (\n        get(\"gh:/jpscaletti/copier.git\") == \"https://github.com/jpscaletti/copier.git\"\n    )\n    assert get(\"gh:jpscaletti/copier.git\") == \"https://github.com/jpscaletti/copier.git\"\n    assert get(\"gl:jpscaletti/copier.git\") == \"https://gitlab.com/jpscaletti/copier.git\"\n    assert get(\"gh:jpscaletti/copier\") == \"https://github.com/jpscaletti/copier.git\"\n    assert get(\"gl:jpscaletti/copier\") == \"https://gitlab.com/jpscaletti/copier.git\"\n\n    assert (\n        get(\"git+https://git.myproject.org/MyProject\")\n        == \"https://git.myproject.org/MyProject\"\n    )\n    assert (\n        get(\"git+ssh://git.myproject.org/MyProject\")\n        == \"ssh://git.myproject.org/MyProject\"\n    )\n\n    assert get(\"git://git.myproject.org/MyProject.git@master\")\n    assert get(\"git://git.myproject.org/MyProject.git@v1.0\")\n    assert get(\"git://git.myproject.org/MyProject.git@da39a3ee5e6b4b0d3255bfef956018\")\n\n    assert get(\"http://google.com\") is None\n    assert get(\"git.myproject.org/MyProject\") is None\n    assert get(\"https://google.com\") is None\n\n    assert (\n        get(\"tests/demo_updatediff_repo.bundle\") == \"tests/demo_updatediff_repo.bundle\"\n    )\n\n\n@pytest.mark.impure\ndef test_clone() -> None:\n    tmp = clone(\"https://github.com/copier-org/copier.git\")\n    assert tmp\n    assert Path(tmp, \"README.md\").exists()\n    shutil.rmtree(tmp, ignore_errors=True)\n\n\n@pytest.mark.impure\ndef test_local_clone() -> None:\n    tmp = clone(\"https://github.com/copier-org/copier.git\")\n    assert tmp\n    assert Path(tmp, \"README.md\").exists()\n\n    local_tmp = clone(tmp)\n    assert local_tmp\n    assert Path(local_tmp, \"README.md\").exists()\n    shutil.rmtree(local_tmp, ignore_errors=True)\n\n\ndef test_local_dirty_clone(\n    tmp_path_factory: pytest.TempPathFactory, gitconfig: GitConfig\n) -> None:\n    \"\"\"\n    When core.fsmonitor is enabled, normal `git checkout` command won't works.\n    \"\"\"\n\n    gitconfig.set({\"core.fsmonitor\": \"true\"})\n    src = tmp_path_factory.mktemp(\"src\")\n    print(src)\n\n    build_file_tree({src / \"version.txt\": \"0.1.0\"})\n    git_save(src)\n\n    build_file_tree({src / \"version.txt\": \"0.2.0\", src / \"README.md\": \"hello world\"})\n\n    with pytest.warns(DirtyLocalWarning):\n        local_tmp = clone(str(src))\n\n    assert local_tmp\n    assert Path(local_tmp, \"version.txt\").exists()\n    assert Path(local_tmp, \"version.txt\").read_text() == \"0.2.0\"\n    assert Path(local_tmp, \"README.md\").exists()\n    assert Path(local_tmp, \"README.md\").read_text() == \"hello world\"\n    shutil.rmtree(local_tmp, ignore_errors=True)\n\n\n@pytest.mark.impure\ndef test_shallow_clone(tmp_path: Path, recwarn: pytest.WarningsRecorder) -> None:\n    # This test should always work but should be much slower if `is_git_shallow_repo()`\n    # is not checked in `clone()`.\n    src_path = str(tmp_path / \"autopretty\")\n    git(\"clone\", \"--depth=2\", \"https://github.com/copier-org/autopretty.git\", src_path)\n    assert Path(src_path, \"README.md\").exists()\n\n    if get_git_version() >= Version(\"2.27\"):\n        with pytest.warns(ShallowCloneWarning):\n            local_tmp = clone(str(src_path))\n    else:\n        assert len(recwarn) == 0\n        local_tmp = clone(str(src_path))\n        assert len(recwarn) == 0\n    assert local_tmp\n    assert Path(local_tmp, \"README.md\").exists()\n    shutil.rmtree(local_tmp, ignore_errors=True)\n\n\n@pytest.mark.impure\ndef test_removes_temporary_clone(tmp_path: Path) -> None:\n    src_path = \"https://github.com/copier-org/autopretty.git\"\n    with Worker(\n        src_path=src_path, dst_path=tmp_path, defaults=True, unsafe=True\n    ) as worker:\n        worker.run_copy()\n        temp_clone = worker.template.local_abspath\n    assert not temp_clone.exists()\n\n\n@pytest.mark.impure\ndef test_dont_remove_local_clone(tmp_path: Path) -> None:\n    src_path = str(tmp_path / \"autopretty\")\n    git(\"clone\", \"https://github.com/copier-org/autopretty.git\", src_path)\n    with Worker(\n        src_path=src_path, dst_path=tmp_path, defaults=True, unsafe=True\n    ) as worker:\n        worker.run_copy()\n    assert Path(src_path).exists()\n\n\n@pytest.mark.impure\ndef test_update_using_local_source_path_with_tilde(tmp_path: Path) -> None:\n    # first, get a local repository clone\n    src_path = str(tmp_path / \"autopretty\")\n    git(\"clone\", \"https://github.com/copier-org/autopretty.git\", src_path)\n\n    # then prepare the user path to this clone (starting with ~)\n    if os.name == \"nt\":\n        # in GitHub CI, the user in the temporary path is not the same as the current\n        # user:\n        # [\"C:\\\\\", \"Users\", \"RUNNER~X\"] vs. runneradmin\n        user = Path(src_path).parts[2]\n        user_src_path = str(Path(\"~\", \"..\", user, *Path(src_path).parts[3:]))\n\n[120 more lines in file. Use offset=180 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_d55ea55d6db14c87ab4785bfc0bf4d04|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d09f3a4ecd34b78946",
+            "content": "\"\"\"Some utility functions.\"\"\"\n\nfrom __future__ import annotations\n\nimport errno\nimport os\nimport platform\nimport re\nimport stat\nimport sys\nfrom collections.abc import Callable, Iterator\nfrom contextlib import suppress\nfrom decimal import Decimal\nfrom enum import Enum\nfrom importlib.metadata import version\nfrom pathlib import Path\nfrom types import TracebackType\nfrom typing import Any, Literal, TextIO, TypeVar, cast\n\nimport colorama\nfrom packaging.version import Version\nfrom pathspec.patterns.gitwildmatch import GitWildMatchPattern\nfrom pydantic import StrictBool\n\ncolorama.just_fix_windows_console()\n\n\nclass Style:\n    \"\"\"Common color styles.\"\"\"\n\n    OK = [colorama.Fore.GREEN, colorama.Style.BRIGHT]\n    WARNING = [colorama.Fore.YELLOW, colorama.Style.BRIGHT]\n    IGNORE = [colorama.Fore.CYAN]\n    DANGER = [colorama.Fore.RED, colorama.Style.BRIGHT]\n    RESET = [colorama.Fore.RESET, colorama.Style.RESET_ALL]\n\n\nINDENT = \" \" * 2\nHLINE = \"-\" * 42\n\nOS: Literal[\"linux\", \"macos\", \"windows\"] | None = cast(\n    Any,\n    {\n        \"Linux\": \"linux\",\n        \"Darwin\": \"macos\",\n        \"Windows\": \"windows\",\n    }.get(platform.system()),\n)\n\n\ndef copier_version() -> Version:\n    \"\"\"Get closest match for the installed copier version.\"\"\"\n    # Importing __version__ at the top of the module creates a circular import\n    # (\"cannot import name '__version__' from partially initialized module 'copier'\"),\n    # so instead we do a lazy import here\n    from . import __version__\n\n    if __version__ != \"0.0.0\":\n        return Version(__version__)\n\n    # Get the installed package version otherwise, which is sometimes more specific\n    return Version(version(\"copier\"))\n\n\ndef printf(\n    action: str,\n    msg: Any = \"\",\n    style: list[str] | None = None,\n    indent: int = 10,\n    quiet: bool | StrictBool = False,\n    file_: TextIO = sys.stdout,\n) -> str | None:\n    \"\"\"Print string with common format.\"\"\"\n    if quiet:\n        return None\n    _msg = str(msg)\n    action = action.rjust(indent, \" \")\n    if not style:\n        return action + _msg\n\n    out = style + [action] + Style.RESET + [INDENT, _msg]\n    print(*out, sep=\"\", file=file_)\n    return None\n\n\ndef printf_exception(\n    e: Exception, action: str, msg: str = \"\", indent: int = 0, quiet: bool = False\n) -> None:\n    \"\"\"Print exception with common format.\"\"\"\n    if not quiet:\n        print(\"\", file=sys.stderr)\n        printf(action, msg=msg, style=Style.DANGER, indent=indent, file_=sys.stderr)\n        print(HLINE, file=sys.stderr)\n        print(e, file=sys.stderr)\n        print(HLINE, file=sys.stderr)\n\n\ndef cast_to_str(value: Any) -> str:\n    \"\"\"Parse anything to str.\n\n    Params:\n        value:\n            Anything to be casted to a str.\n    \"\"\"\n    if isinstance(value, str):\n        return value.value if isinstance(value, Enum) else value\n    if isinstance(value, (float, int, Decimal)):\n        return str(value)\n    if isinstance(value, (bytes, bytearray)):\n        return value.decode()\n    raise ValueError(f\"Could not convert {value} to string\")\n\n\ndef cast_to_bool(value: Any) -> bool:\n    \"\"\"Parse anything to bool.\n\n    Params:\n        value:\n            Anything to be casted to a bool. Tries to be as smart as possible.\n\n            1.  Cast to number. Then: 0 = False; anything else = True.\n            1.  Find [YAML booleans](https://yaml.org/type/bool.html),\n                [YAML nulls](https://yaml.org/type/null.html) or `none` in it\n                and use it appropriately.\n            1.  Cast to boolean using standard python `bool(value)`.\n    \"\"\"\n    # Assume it's a number\n    with suppress(TypeError, ValueError):\n        return bool(float(value))\n    # Assume it's a string\n    with suppress(AttributeError):\n        lower = value.lower()\n        if lower in {\"y\", \"yes\", \"t\", \"true\", \"on\"}:\n            return True\n        elif lower in {\"n\", \"no\", \"f\", \"false\", \"off\", \"~\", \"null\", \"none\"}:\n            return False\n    # Assume nothing\n    return bool(value)\n\n\ndef force_str_end(original_str: str, end: str = \"\\n\") -> str:\n    \"\"\"Make sure a `original_str` ends with `end`.\n\n    Params:\n        original_str: String that you want to ensure ending.\n        end: String that must exist at the end of `original_str`\n    \"\"\"\n    if not original_str.endswith(end):\n        return original_str + end\n    return original_str\n\n\ndef handle_remove_readonly(\n    func: Callable[[str], None],\n    path: str,\n    # TODO: Change this union to simply `BaseException` when Python 3.11 support is dropped\n    exc: BaseException | tuple[type[BaseException], BaseException, TracebackType],\n) -> None:\n    \"\"\"Handle errors when trying to remove read-only files through `shutil.rmtree`.\n\n    On Windows, `shutil.rmtree` does not handle read-only files very well. This handler\n    makes sure the given file is writable, then re-execute the given removal function.\n\n    Arguments:\n        func: An OS-dependant function used to remove a file.\n        path: The path to the file to remove.\n        exc: An exception (Python >= 3.12) or `sys.exc_info()` object.\n    \"\"\"\n    # TODO: Change to `excvalue = exc` when Python 3.11 support is dropped\n    excvalue = cast(OSError, exc if isinstance(exc, BaseException) else exc[1])\n\n    if func in (os.rmdir, os.remove, os.unlink) and excvalue.errno == errno.EACCES:\n        Path(path).chmod(stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO)  # 0777\n        func(path)\n    else:\n        raise\n\n\n_re_whitespace = re.compile(r\"^\\s+|\\s+$\")\n\n\ndef normalize_git_path(path: str) -> str:\n    r\"\"\"Convert weird characters returned by Git to normal UTF-8 path strings.\n\n    A filename like \u00e2\u00f1 will be reported by Git as \"\\\\303\\\\242\\\\303\\\\261\" (octal\n    notation).\n    Similarly, a filename like \"<tab>foo\\b<lf>ar\" will be reported as \"\\tfoo\\\\b\\nar\".\n    This can be disabled with `git config core.quotepath off`.\n\n    Args:\n        path: The Git path to normalize.\n\n    Returns:\n        str: The normalized Git path.\n    \"\"\"\n    # Remove surrounding quotes\n    if path[0] == path[-1] == '\"':\n        path = path[1:-1]\n    # Repair double-quotes\n    path = path.replace('\\\\\"', '\"')\n    # Unescape escape characters\n    path = path.encode(\"latin-1\", \"backslashreplace\").decode(\"unicode-escape\")\n    # Convert octal to utf8\n    return path.encode(\"latin-1\", \"backslashreplace\").decode(\"utf-8\")\n\n\ndef escape_git_path(path: str) -> str:\n    \"\"\"Escape paths that will be used as literal gitwildmatch patterns.\n\n    If the path was returned by a Git command, it should be unescaped completely.\n\n[76 more lines in file. Use offset=211 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_0cea1e56c7134a6c9e274f2d5123ef26|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d08f7cc1a7645793c2",
+            "content": "@cached_property\n    def templates_suffix(self) -> str:\n        \"\"\"Get the suffix defined for templates.\n\n        By default: `.jinja`.\n\n        See [templates_suffix][].\n        \"\"\"\n        result = self.config_data.get(\"templates_suffix\")\n        if result is None:\n            return DEFAULT_TEMPLATES_SUFFIX\n        return result\n\n    @cached_property\n    def preserve_symlinks(self) -> bool:\n        \"\"\"Know if Copier should preserve symlinks when rendering the template.\n\n        See [preserve_symlinks][].\n        \"\"\"\n        return bool(self.config_data.get(\"preserve_symlinks\", False))\n\n    @cached_property\n    def local_abspath(self) -> Path:\n        \"\"\"Get the absolute path to the template on disk.\n\n        This may clone it if `url` points to a VCS-tracked template.\n        Dirty changes for local VCS-tracked templates will be copied.\n        \"\"\"\n        result = Path(self.url)\n        if self.vcs == \"git\":\n            result = Path(\n                clone(\n                    self.url_expanded,\n                    self.ref or get_latest_tag(self.url_expanded, self.use_prereleases),\n                )\n            )\n        if not result.is_dir():\n            raise ValueError(\"Local template must be a directory.\")\n        with suppress(OSError):\n            result = result.resolve()\n        return result\n\n    @cached_property\n    def git_index_modes(self) -> Mapping[PurePosixPath, int]:\n        \"\"\"Read file modes from the template's git index.\n\n        This returns the mode bits for every tracked file as recorded in\n        git's index, keyed by POSIX path relative to\n        :attr:`local_abspath`. Git always records executable-bit\n        information in the index (as mode ``100755``/``100644``), even\n        on filesystems where the bit can't be represented on disk \u2014 most\n        notably Windows, where ``os.stat().st_mode`` never reports\n\n[75 more lines in file. Use offset=593 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_ffccf5f026fa46c1a4f8c95cffc3b0c4|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d09a3cab65bc30ac96",
+            "content": "answers_file=self.answers_file,\n                vcs_ref=try_enum(VcsRef, self.vcs_ref),\n                exclude=self.exclude,\n                use_prereleases=self.prereleases,\n                skip_if_exists=self.skip,\n                defaults=self.force or self.defaults,\n                overwrite=self.force or self.overwrite,\n                pretend=self.pretend,\n                quiet=self.quiet,\n                unsafe=self.unsafe,\n                skip_answered=self.skip_answered,\n                skip_tasks=self.skip_tasks,\n            )\n\n        return _handle_exceptions(inner)\n\n\n@CopierApp.subcommand(\"update\")\nclass CopierUpdateSubApp(_Subcommand):\n    \"\"\"The `copier update` subcommand.\n\n    Use this subcommand to update an existing subproject from a template\n    that supports updates, respecting that subproject evolution since the last\n    Copier execution.\n    \"\"\"\n\n    DESCRIPTION = \"Update a subproject from its original template\"\n    DESCRIPTION_MORE = dedent(\n        \"\"\"\\\n        The copy must have a valid answers file which contains info\n        from the last Copier execution, including the source template\n        (it must be a key called `_src_path`).\n\n        If that file contains also `_commit`, and `destination_path` is a git\n        repository, this command will do its best to respect the diff that you have\n        generated since the last `copier` execution. To avoid that, use `copier recopy`\n        instead.\n        \"\"\"\n    )\n\n    conflict = cli.SwitchAttr(\n        [\"-o\", \"--conflict\"],\n        cli.Set(\"rej\", \"inline\"),\n        default=\"inline\",\n        help=(\n            \"Behavior on conflict: Create .rej files, or add inline conflict markers.\"\n        ),\n    )\n    context_lines = cli.SwitchAttr(\n        [\"-c\", \"--context-lines\"],\n        int,\n        default=3,\n        help=(\n            \"Lines of context to use for detecting conflicts. Increase for \"\n            \"accuracy, decrease for resilience.\"\n        ),\n    )\n    defaults = cli.Flag(\n        [\"-l\", \"-f\", \"--defaults\"],\n        help=\"Use default answers to questions, which might be null if not specified.\",\n    )\n    skip_answered = cli.Flag(\n        [\"-A\", \"--skip-answered\"],\n        default=False,\n        help=\"Skip questions that have already been answered\",\n    )\n\n    def main(self, destination_path: cli.ExistingDirectory = \".\") -> int:\n        \"\"\"Call [run_update][copier.run_update].\n\n        Parameters:\n            destination_path:\n                Only the destination path is needed to update, because the\n                `src_path` comes from [the answers file][the-copier-answersyml-file].\n\n                The subproject must exist. If not specified, the currently\n                working directory is used.\n        \"\"\"\n\n        def inner() -> None:\n            run_update(\n                destination_path,\n                data=self.data,\n                answers_file=self.answers_file,\n                vcs_ref=try_enum(VcsRef, self.vcs_ref),\n                exclude=self.exclude,\n                use_prereleases=self.prereleases,\n                skip_if_exists=self.skip,\n                defaults=self.defaults,\n                overwrite=True,\n                pretend=self.pretend,\n                quiet=self.quiet,\n                conflict=self.conflict,\n                context_lines=self.context_lines,\n                unsafe=self.unsafe,\n                skip_answered=self.skip_answered,\n                skip_tasks=self.skip_tasks,\n            )\n\n        return _handle_exceptions(inner)\n\n\n@CopierApp.subcommand(\"check-update\")\nclass CopierCheckUpdateSubApp(cli.Application):  # type: ignore[misc]\n    \"\"\"The `copier check-update` subcommand.\n\n    Use this subcommand to check if an existing subproject is using the\n    latest version of a template.\n\n    \"\"\"\n\n    DESCRIPTION = \"Check if a copy is using the latest version of its original template\"\n    DESCRIPTION_MORE = dedent(\n        \"\"\"\\\n        The copy must have a valid answers file which contains info\n        from the last Copier execution, including the source template\n        (it must be a key called `_src_path`).\n\n        If that file contains also `_commit` and `destination_path` is a git\n        repository, this command will do its best to determine whether a newer\n        version is available, applying PEP 440 to the template's history.\n        \"\"\"\n    )\n\n    answers_file = cli.SwitchAttr(\n        [\"-a\", \"--answers-file\"],\n        default=None,\n        help=(\n            \"Check for updates using this path (relative to `destination_path`) \"\n            \"to find the answers file\"\n        ),\n    )\n    quiet = cli.Flag(\n        [\"-q\", \"--quiet\"],\n        help=(\n            \"Suppress status output, exit with status 2 when a new template version is \"\n            \"available\"\n        ),\n    )\n    prereleases = cli.Flag(\n        [\"-g\", \"--prereleases\"],\n        help=\"Use prereleases to compare template VCS tags.\",\n    )\n    output_format = cli.SwitchAttr(\n        [\"--output-format\"],\n        cli.Set(\"plain\", \"json\"),\n        default=\"plain\",\n        help=\"Output format, either 'plain' (the default) or 'json'.\",\n    )\n\n    def main(self, destination_path: cli.ExistingDirectory = \".\") -> int:\n        \"\"\"Call get_update_data, parse its output, and write to console.\n\n        Parameters:\n            destination_path:\n                Only the destination path is needed to check, because the\n                `src_path` comes from [the answers file][the-copier-answersyml-file].\n\n                The subproject must exist. If not specified, the currently\n                working directory is used.\n        \"\"\"\n\n        def inner() -> int:\n            update_available, current_version, latest_version = get_update_data(\n                dst_path=destination_path,\n                answers_file=self.answers_file,\n                use_prereleases=self.prereleases,\n            )\n\n            update_json = json.dumps(\n                {\n                    \"update_available\": update_available,\n                    \"current_version\": current_version,\n                    \"latest_version\": latest_version,\n                }\n            )\n\n            if update_available:\n                if self.quiet:\n                    return 2\n                if self.output_format == \"json\":\n                    # TODO Unify printing tools\n                    print(update_json)\n                else:\n                    # TODO Unify printing tools\n                    print(\n                        \"New template version available.\\n\"\n                        f\"Current version is {current_version}, \"\n                        f\"latest version is {latest_version}.\"\n                    )\n            elif not self.quiet:\n                if self.output_format == \"json\":\n                    # TODO Unify printing tools\n                    print(update_json)\n                else:\n                    # TODO Unify printing tools\n                    print(\"Project is up-to-date!\")\n            return 0\n\n        return _handle_exceptions(inner)",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_24b0123e8af14bd88d4b7ca8b9c6c5b4|fc_0b9dae5e3a55b2c5016b1d67cefcbc87d083905536089442b9",
+            "content": "If `dst_path` was missing, it will be\n        created. Otherwise, `src_path` be rendered\n        directly into it, without worrying about evolving what was there\n        already.\n\n        See [generating a project][generating-a-project].\n        \"\"\"\n        with suppress(AttributeError):\n            # We might have switched operation context, ensure the cached property\n            # is regenerated to re-render templates.\n            del self.match_exclude\n\n        self._check_unsafe(\"copy\")\n        self._print_message(self.template.message_before_copy)\n        with Phase.use(Phase.PROMPT):\n            self._ask()\n        was_existing = self.subproject.local_abspath.exists()\n        try:\n            if not self.quiet:\n                # TODO Unify printing tools\n                print(\n                    f\"\\nCopying from template version {self.template.version}\",\n                    file=sys.stderr,\n                )\n            with Phase.use(Phase.RENDER):\n                self._render_template()\n            if not self.quiet:\n                # TODO Unify printing tools\n                print(\"\")  # padding space\n            if not self.skip_tasks:\n                with Phase.use(Phase.TASKS):\n                    self._execute_tasks(self.template.tasks)\n        except Exception:\n            if not was_existing and self.cleanup_on_error:\n                rmtree(self.subproject.local_abspath)\n            raise\n        self._print_message(self.template.message_after_copy)\n        if not self.quiet:\n            # TODO Unify printing tools\n            print(\"\")  # padding space\n\n    @as_operation(\"copy\")\n    def run_recopy(self) -> None:\n        \"\"\"Update a subproject, keeping answers but discarding evolution.\"\"\"\n        if self.subproject.template is None:\n            raise UserMessageError(\n                \"Cannot recopy because cannot obtain old template references \"\n                f\"from `{self.subproject.answers_relpath}`.\"\n            )\n        with replace(self, src_path=self.subproject.template.url) as new_worker:\n            new_worker.run_copy()\n\n    def _print_template_update_info(self, subproject_template: Template) -> None:\n        # TODO Unify printing tools\n        if not self.quiet:\n            if subproject_template.version == self.template.version:\n                message = f\"Keeping template version {self.template.version}\"\n            else:\n                message = f\"Updating to template version {self.template.version}\"\n            print(message, file=sys.stderr)\n\n    @as_operation(\"update\")\n    def run_update(self) -> None:\n        \"\"\"Update a subproject that was already generated.\n\n        See [updating a project][updating-a-project].\n        \"\"\"\n        self._check_unsafe(\"update\")\n        # Check all you need is there\n        if self.subproject.vcs != \"git\":\n            raise UserMessageError(\n                \"Updating is only supported in git-tracked subprojects.\"\n            )\n        if self.subproject.is_dirty():\n            raise UserMessageError(\n                \"Destination repository is dirty; cannot continue. \"\n                \"Please commit or stash your local changes and retry.\"\n            )\n        if self.subproject.template is None or self.subproject.template.ref is None:\n            raise UserMessageError(\n                \"Cannot update because cannot obtain old template references \"\n                f\"from `{self.subproject.answers_relpath}`.\"\n            )\n        if self.template.commit is None:\n            raise UserMessageError(\n                \"Updating is only supported in git-tracked templates.\"\n            )\n        if not self.subproject.template.version:\n            raise UserMessageError(\n                \"Cannot update: version from last update not detected.\"\n            )\n        if not self.template.version:\n            raise UserMessageError(\"Cannot update: version from template not detected.\")\n        if self.subproject.template.version > self.template.version:\n            raise UserMessageError(\n                f\"You are downgrading from {self.subproject.template.version} to {self.template.version}. \"\n                \"Downgrades are not supported.\"\n            )\n        if not self.overwrite:\n            # Only git-tracked subprojects can be updated, so the user can\n            # review the diff before committing; so we can safely avoid\n            # asking for confirmation\n            raise UserMessageError(\"Enable overwrite to update a subproject.\")\n        self._print_message(self.template.message_before_update)\n        self._print_template_update_info(self.subproject.template)\n        with suppress(AttributeError):\n            # We might have switched operation context, ensure the cached property\n            # is regenerated to re-render templates.\n            del self.match_exclude\n\n        self._apply_update()\n        self._print_message(self.template.message_after_update)\n\n    def _apply_update(self) -> None:  # noqa: C901\n        git = get_git()\n        subproject_top = Path(\n            git(\n                \"-C\",\n                self.subproject.local_abspath,\n                \"rev-parse\",\n                \"--show-toplevel\",\n            ).strip()\n        )\n        subproject_subdir = self.subproject.local_abspath.relative_to(subproject_top)\n\n        with (\n            TemporaryDirectory(\n                prefix=f\"{__name__}.old_copy.\",\n            ) as old_copy,\n            TemporaryDirectory(\n                prefix=f\"{__name__}.new_copy.\",\n            ) as new_copy,\n        ):\n            # Copy old template into a temporary destination\n            with replace(\n                self,\n                dst_path=old_copy / subproject_subdir,\n                data=self.subproject.last_answers,\n                defaults=True,\n                quiet=True,\n                src_path=self.subproject.template.url,  # type: ignore[union-attr]\n                vcs_ref=self.subproject.template.commit,  # type: ignore[union-attr]\n                # Exclude also paths listed in the new template version, so they\n                # won't be included in the diff as deleted paths to prevent deletion.\n                # https://github.com/orgs/copier-org/discussions/2345\n                exclude=[*self.template.exclude, *self.exclude],\n            ) as old_worker:\n                old_worker.run_copy()\n            # Run pre-migration tasks\n            with Phase.use(Phase.MIGRATE):\n                self._execute_tasks(\n                    self.template.migration_tasks(\"before\", self.subproject.template)  # type: ignore[arg-type]\n                )\n            # Create a Git tree object from the current (possibly dirty) index\n            # and keep the object reference.\n            with local.cwd(subproject_top):\n                subproject_head = git(\"write-tree\").strip()\n            with local.cwd(old_copy):\n                self._git_initialize_repo()\n                # Configure borrowing Git objects from the real destination.\n                set_git_alternates(subproject_top)\n                # Save a list of files that were intentionally removed in the generated\n\n[528 more lines in file. Use offset=1387 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 8501,
+        "completion_tokens": 171,
+        "cached_tokens": 7384,
+        "cost_usd": 0.0052394,
+        "extra": {
+          "cache_write_tokens": 1114,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 8672
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "42fb7967",
+        "pi_parent_id": "5276c3cd",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67cc8c3087d0ae3d51e35f331def",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-12T15:27:19.188Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_95b2940f0e6040cca0082740be93fc9c|fc_0b9dae5e3a55b2c5016b1d67d6588487d0900a2022a2a37b43",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_vcs.py",
+            "offset": 1,
+            "limit": 39
+          }
+        },
+        {
+          "tool_call_id": "call_b4d60ece776b46818e7995655edb7440|fc_0b9dae5e3a55b2c5016b1d67d6e23087d0a125e2b8367a744b",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_template.py",
+            "offset": 1,
+            "limit": 53
+          }
+        },
+        {
+          "tool_call_id": "call_5beb439f2f7f46118b4f2b920699908c|fc_0b9dae5e3a55b2c5016b1d67d6e23087d086acb89a94abfa3d",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/conftest.py",
+            "offset": 1,
+            "limit": 230
+          }
+        },
+        {
+          "tool_call_id": "call_ea598fe151aa46e8906f32c23dbbd637|fc_0b9dae5e3a55b2c5016b1d67d6e23087d097820e70d8041db3",
+          "function_name": "read",
+          "arguments": {
+            "path": "pyproject.toml",
+            "offset": 1,
+            "limit": 210
+          }
+        },
+        {
+          "tool_call_id": "call_87b66d6c9b0c4acba2b32c1b12b4b92f|fc_0b9dae5e3a55b2c5016b1d67d6e23087d092bc6e8b46207ff3",
+          "function_name": "read",
+          "arguments": {
+            "path": "CHANGELOG.md",
+            "offset": 1,
+            "limit": 72
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_95b2940f0e6040cca0082740be93fc9c|fc_0b9dae5e3a55b2c5016b1d67d6588487d0900a2022a2a37b43",
+            "content": "\"\"\"Utilities related to VCS.\"\"\"\n\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom contextlib import suppress\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory, mkdtemp\nfrom warnings import warn\n\nfrom packaging import version\nfrom packaging.version import InvalidVersion, Version\nfrom plumbum import TF, ProcessExecutionError, colors, local\nfrom plumbum.machines import LocalCommand\n\nfrom ._types import OptBool, OptStrOrPath, StrOrPath\nfrom .errors import DirtyLocalWarning, ShallowCloneWarning\n\nGIT_USER_NAME = \"Copier\"\nGIT_USER_EMAIL = \"copier@copier\"\n\n\nclass _PathStr(str):\n    \"\"\"A string that represents a path.\"\"\"\n\n\ndef get_git(context_dir: OptStrOrPath = None) -> LocalCommand:\n    \"\"\"Gets `git` command, or fails if it's not available.\"\"\"\n    command = local[\"git\"].with_env(\n        GIT_AUTHOR_NAME=GIT_USER_NAME,\n        GIT_AUTHOR_EMAIL=GIT_USER_EMAIL,\n        GIT_COMMITTER_NAME=GIT_USER_NAME,\n        GIT_COMMITTER_EMAIL=GIT_USER_EMAIL,\n    )\n    if context_dir:\n        command = command[\"-C\", context_dir]\n    return command\n\n\n[214 more lines in file. Use offset=40 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_b4d60ece776b46818e7995655edb7440|fc_0b9dae5e3a55b2c5016b1d67d6e23087d0a125e2b8367a744b",
+            "content": "\"\"\"Tools related to template management.\"\"\"\n\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom collections import ChainMap, defaultdict\nfrom collections.abc import Mapping, Sequence\nfrom contextlib import suppress\nfrom dataclasses import field\nfrom functools import cached_property\nfrom pathlib import Path, PurePosixPath\nfrom shutil import rmtree\nfrom typing import Any, Literal\nfrom warnings import warn\n\nimport dunamai\nimport packaging.version\nimport yaml\nfrom funcy import lflatten\nfrom packaging.version import Version, parse\nfrom plumbum.commands.processes import ProcessExecutionError\nfrom plumbum.machines import local\nfrom pydantic.dataclasses import dataclass\n\nfrom ._tools import copier_version, handle_remove_readonly\nfrom ._types import AnyByStrDict, VCSTypes\nfrom ._vcs import clone, get_git, get_latest_tag, get_repo\nfrom .errors import (\n    InvalidConfigFileError,\n    MultipleConfigFilesError,\n    OldTemplateWarning,\n    UnknownCopierVersionWarning,\n    UnsupportedVersionError,\n)\n\n# Default list of files in the template to exclude from the rendered project\nDEFAULT_EXCLUDE: tuple[str, ...] = (\n    \"copier.yaml\",\n    \"copier.yml\",\n    \"~*\",\n    \"*.py[co]\",\n    \"__pycache__\",\n    \".git\",\n    \".DS_Store\",\n    \".svn\",\n)\n\nDEFAULT_TEMPLATES_SUFFIX = \".jinja\"\n\n\ndef filter_config(data: AnyByStrDict) -> tuple[AnyByStrDict, AnyByStrDict]:\n    \"\"\"Separates config and questions data.\"\"\"\n\n[614 more lines in file. Use offset=54 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_5beb439f2f7f46118b4f2b920699908c|fc_0b9dae5e3a55b2c5016b1d67d6e23087d086acb89a94abfa3d",
+            "content": "from __future__ import annotations\n\nimport platform\nimport sys\nfrom argparse import ArgumentTypeError\nfrom collections.abc import Iterator\nfrom pathlib import Path\nfrom typing import Any\nfrom unittest.mock import patch\n\nimport pytest\nfrom coverage.tracer import CTracer\nfrom pexpect.popen_spawn import PopenSpawn\nfrom plumbum import local\nfrom pytest import FixtureRequest, Parser\nfrom pytest_gitconfig.plugin import DELETE, GitConfig\n\nfrom .helpers import Spawn\n\n\ndef pytest_addoption(parser: Parser) -> None:\n    def timeout_type(value: Any) -> int:\n        _value = int(value)\n        if _value >= 0:\n            return _value\n        raise ArgumentTypeError(f\"Timeout must be a non-negative integer: '{_value}'\")\n\n    parser.addoption(\n        \"--spawn-timeout\",\n        action=\"store\",\n        default=10,\n        help=\"timeout for spawn of pexpect\",\n        type=timeout_type,\n    )\n\n\n@pytest.fixture(scope=\"session\")\ndef spawn_timeout(request: FixtureRequest) -> int:\n    return int(request.config.getoption(\"--spawn-timeout\"))\n\n\n@pytest.fixture\ndef spawn(spawn_timeout: int) -> Spawn:\n    \"\"\"Spawn a copier process TUI to interact with.\"\"\"\n    if platform.system() == \"Windows\":\n        # HACK https://github.com/prompt-toolkit/python-prompt-toolkit/issues/1243#issuecomment-706668723\n        # FIXME Use pexpect or wexpect somehow to fix this\n        pytest.xfail(\n            \"pexpect fails on Windows\",\n        )\n\n    def _spawn(\n        cmd: tuple[str, ...], *, timeout: int | None = spawn_timeout\n    ) -> PopenSpawn:\n        # Disable subprocess timeout if debugging (except coverage), for commodity\n        # See https://stackoverflow.com/a/67065084/1468388\n        tracer = getattr(sys, \"gettrace\", lambda: None)()\n        if not isinstance(tracer, (CTracer, type(None))) or timeout == 0:\n            timeout = None\n        # Using PopenSpawn, although probably it would be best to use pexpect.spawn\n        # instead. However, it's working fine and it seems easier to fix in the\n        # future to work on Windows (where, this way, spawning actually works; it's just\n        # python-prompt-toolkit that rejects displaying a TUI)\n        return PopenSpawn(cmd, timeout, logfile=sys.stderr, encoding=\"utf-8\")\n\n    return _spawn\n\n\n@pytest.fixture(scope=\"session\")\ndef default_git_user_name() -> Any:\n    \"\"\"Unset the default Git user name.\"\"\"\n    return DELETE\n\n\n@pytest.fixture(scope=\"session\")\ndef default_git_user_email() -> Any:\n    \"\"\"Unset the default Git user email.\"\"\"\n    return DELETE\n\n\n@pytest.fixture(scope=\"session\", autouse=True)\ndef default_gitconfig(default_gitconfig: GitConfig) -> GitConfig:\n    \"\"\"\n    Use a clean and isolated default gitconfig avoiding user settings to break some\n    tests.\n\n    Add plumbum support to the original session-scoped fixture.\n    \"\"\"\n    # local.env is a snapshot frozen at Python startup requiring its own monkeypatching\n    for var in list(local.env.keys()):\n        if var.startswith(\"GIT_\"):\n            del local.env[var]\n    local.env[\"GIT_CONFIG_GLOBAL\"] = str(default_gitconfig)\n    default_gitconfig.set({\"core.autocrlf\": \"input\"})\n    return default_gitconfig\n\n\n@pytest.fixture\ndef gitconfig(gitconfig: GitConfig) -> Iterator[GitConfig]:\n    \"\"\"\n    Use a clean and isolated gitconfig to test some specific user settings.\n\n    Add plumbum support to the original function-scoped fixture.\n    \"\"\"\n    with local.env(GIT_CONFIG_GLOBAL=str(gitconfig)):\n        yield gitconfig\n\n\n@pytest.fixture\ndef config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:\n    config_path = tmp_path / \"config\"\n    monkeypatch.delenv(\"COPIER_SETTINGS_PATH\", raising=False)\n    with patch(\"copier._settings.user_config_path\", return_value=config_path):\n        yield config_path\n\n\n@pytest.fixture\ndef settings_path(config_path: Path) -> Path:\n    config_path.mkdir()\n    settings_path = config_path / \"settings.yml\"\n    return settings_path",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_ea598fe151aa46e8906f32c23dbbd637|fc_0b9dae5e3a55b2c5016b1d67d6e23087d097820e70d8041db3",
+            "content": "[project]\nname = \"copier\"\ndynamic = [\"version\"]\ndescription = \"A library for rendering project templates.\"\nlicense = { text = \"MIT\" }\nrequires-python = \">=3.10\"\nclassifiers = [\n  \"Development Status :: 5 - Production/Stable\",\n  \"Intended Audience :: Developers\",\n  \"License :: OSI Approved :: MIT License\",\n  \"Programming Language :: Python :: 3\",\n  \"Programming Language :: Python :: 3.10\",\n  \"Programming Language :: Python :: 3.11\",\n  \"Programming Language :: Python :: 3.12\",\n  \"Programming Language :: Python :: 3.13\",\n  \"Programming Language :: Python :: 3.14\",\n]\nauthors = [{ name = \"Ben Felder\", email = \"ben@felder.io\" }]\nreadme = \"README.md\"\ndependencies = [\n  \"colorama>=0.4.6\",\n  \"dunamai>=1.7.0\",\n  \"funcy>=1.17\",\n  \"jinja2>=3.1.5\",\n  \"jinja2-ansible-filters>=1.3.1\",\n  \"packaging>=23.0\",\n  \"pathspec>=0.9.0\",\n  \"plumbum>=1.6.9\",\n  \"pydantic>=2.4.2\",\n  \"pygments>=2.7.1\",\n  \"pyyaml>=5.3.1\",\n  \"questionary>=1.8.1\",\n  \"platformdirs>=4.3.6\",\n  \"typing-extensions>=4.0.0,<5.0.0; python_version < '3.11'\",\n]\n\n[project.urls]\nhomepage = \"https://github.com/copier-org/copier\"\nrepository = \"https://github.com/copier-org/copier\"\n\"Bug Tracker\" = \"https://github.com/copier-org/copier/issues\"\n\n[project.scripts]\ncopier = \"copier.__main__:CopierApp.run\"\n\n[dependency-groups]\ndev = [\n  \"codespell[toml]==2.4.2\",\n  \"commitizen==4.13.10\",\n  \"inline-snapshot==0.32.7\",\n  \"mypy==1.20.2\",\n  \"pexpect==4.9.0\",\n  \"poethepoet==0.44.0\",\n  \"pre-commit==4.6.0\",\n  \"pytest==9.0.3\",\n  \"pytest-cov==7.1.0\",\n  \"pytest-gitconfig==0.9.0\",\n  \"pytest-xdist==3.8.0\",\n  \"ruff==0.15.12\",\n  \"rumdl==0.1.81\",\n  \"taplo==0.9.3\",\n  \"types-backports==0.1.3\",\n  \"types-colorama==0.4.15.20260408\",\n  \"types-pygments==2.20.0.20260408\",\n  \"types-pyyaml==6.0.12.20260408\",\n  \"typing-extensions==4.15.0; python_version < '<3.10'\",\n]\ndocs = [\n  \"markdown-exec==1.12.1\",\n  \"mkdocs-material==9.7.6\",\n  \"mkdocs-redirects==1.2.3\",\n  \"mkdocstrings[python]==1.0.4\",\n]\n\n[tool.poe.tasks.coverage]\ncmd = \"pytest --cov-report html --cov copier copier tests\"\nhelp = \"generate an HTML report of the coverage\"\n\n[tool.poe.tasks.dev-setup]\nscript = \"devtasks:dev_setup\"\nhelp = \"set up local development environment\"\n\n[tool.poe.tasks.docs]\ncmd = \"mkdocs serve\"\nhelp = \"start local docs server\"\n\n[tool.poe.tasks.lint]\nscript = \"devtasks:lint\"\nhelp = \"check (and auto-fix) style with pre-commit\"\n\n[tool.poe.tasks.test]\ncmd = \"pytest --color=yes\"\nhelp = \"run tests\"\n\n[tool.poe.tasks.types]\ncmd = \"mypy .\"\nhelp = \"run the type (mypy) checker on the codebase\"\n\n[tool.ruff.lint]\nextend-select = [\n  \"ARG\",\n  \"B\",\n  \"C90\",\n  \"D\",\n  \"E\",\n  \"F\",\n  \"FA\",\n  \"I\",\n  \"PERF\",\n  \"PGH\",\n  \"PTH\",\n  \"UP\",\n  \"W505\", # doc-line-too-long\n]\nextend-ignore = ['B028', \"B904\", \"D105\", \"D107\", \"E501\"]\n\n[tool.ruff.lint.per-file-ignores]\n\"tests/**\" = [\"D\"]\n\n[tool.ruff.lint.isort]\ncombine-as-imports = true\nknown-first-party = [\"copier\"]\n\n[tool.ruff.lint.pydocstyle]\nconvention = \"google\"\n\n[tool.ruff.lint.pycodestyle]\nmax-doc-length = 88\nignore-overlong-task-comments = true\n\n[tool.ruff.lint.pyupgrade]\nkeep-runtime-typing = true\n\n[tool.mypy]\nstrict = true\nplugins = [\"pydantic.mypy\"]\n\n[[tool.mypy.overrides]]\nmodule = [\n  \"coverage.tracer\",\n  \"funcy\",\n  \"pexpect.*\",\n  \"plumbum.*\",\n  \"poethepoet.app\",\n]\nignore_missing_imports = true\n\n[[tool.mypy.overrides]]\nmodule = [\n  \"copier._subproject\",\n  \"copier._template\",\n  \"copier._tools\",\n  \"copier._user_data\",\n  \"copier._vcs\",\n  \"copier.subproject\",\n  \"copier.template\",\n  \"copier.tools\",\n  \"copier.user_data\",\n  \"copier.vcs\",\n]\nwarn_return_any = false\n\n[[tool.mypy.overrides]]\nmodule = [\"tests.test_cli\", \"tests.test_prompt\"]\ndisable_error_code = [\"no-untyped-def\"]\n\n[[tool.mypy.overrides]]\nmodule = \"mkdocs_hooks\"\ndisable_error_code = [\"import-not-found\"]\n\n[tool.pytest.ini_options]\naddopts = \"-n auto -ra\"\nmarkers = [\"impure: needs network or is not 100% reproducible\"]\n\n[tool.coverage.run]\nomit = [\n  # Ignore deprecated modules\n  \"copier/cli.py\",\n  \"copier/jinja_ext.py\",\n  \"copier/main.py\",\n  \"copier/subproject.py\",\n  \"copier/template.py\",\n  \"copier/tools.py\",\n  \"copier/types.py\",\n  \"copier/user_data.py\",\n  \"copier/vcs.py\",\n]\n\n[tool.commitizen]\nannotated_tag = true\nchangelog_incremental = true\ntag_format = \"v$version\"\nupdate_changelog_on_bump = true\nversion = \"9.14.3\"\n\n[tool.codespell]\n# Ref: https://github.com/codespell-project/codespell#using-a-config-file\nskip = '.git*,*.svg,*.lock,*.css,pyproject.toml,.mypy_cache,.venv'\ncheck-hidden = true\nignore-regex = '\\bla vie\\b'\nignore-words-list = 'ans'\n\n[tool.rumdl]\nflavor = \"mkdocs\"\nline_length = 88\n\n[tool.rumdl.MD013]\nreflow = true\ncode-blocks = false\n\n[tool.rumdl.MD029]\n\n[15 more lines in file. Use offset=211 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_87b66d6c9b0c4acba2b32c1b12b4b92f|fc_0b9dae5e3a55b2c5016b1d67d6e23087d092bc6e8b46207ff3",
+            "content": "# Changelog\n\nAll notable changes to this project will be documented in this file. This project\nadheres to [PEP 440](https://www.python.org/dev/peps/pep-0440/) versioning schema, and\nthe changelog itself conforms to [Keep A Changelog](https://keepachangelog.com/).\n\n## v9.14.3 (2026-04-10)\n\n### Fix\n\n- **vcs**: fix Git tag lookup for template SSH URLs without `ssh://` scheme\n\n## v9.14.2 (2026-04-09)\n\n### Fix\n\n- **vcs**: fix Git tag lookup for relative local template paths\n- **vcs**: support git worktrees in `is_git_repo_root` (#2586)\n- **migrations**: use configurable Jinja delimiters for default migration condition\n\n## v9.14.1 (2026-03-31)\n\n### Refactor\n\n- make `YieldExtension` self-contained\n\n### Security\n\n- require `--trust` for `_external_data` paths outside subproject root\n- disallow `_subdirectory` path outside template root\n\n## v9.14.0 (2026-03-13)\n\n### Feat\n\n- **cli**: add `--answers-file` flag to `check-update` command\n\n### Fix\n\n- only warn about dirty template when checking out `HEAD`\n- **cli**: show only supported flags in `check-update` command help output\n\n## v9.13.1 (2026-03-09)\n\n### Fix\n\n- **vcs**: make Git version parsing robust to vendor-suffixed patch versions\n\n## v9.13.0 (2026-03-05)\n\n### Feat\n\n- add CLI subcommand `check-update` to check for new template version (#2463)\n\n### Refactor\n\n- **cli**: call public `run_*` functions instead of internal `Worker.run_*` methods\n\n## v9.12.0 (2026-02-21)\n\n### Feat\n\n- add new settings API with minimal surface\n- re-export `Phase` enum at package level\n\n### Fix\n\n- **updating**: apply skip-if-exists patterns as gitignore-style at subproject root in\n    update algorithm\n- **updating**: anchor removed file paths to project root in update algorithm\n- **updating**: normalize user-deleted paths before skip-if-exists pattern matching\n    during updates\n\n[757 more lines in file. Use offset=73 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 16053,
+        "completion_tokens": 495,
+        "cached_tokens": 8498,
+        "cost_usd": 0.0246858,
+        "extra": {
+          "cache_write_tokens": 7552,
+          "reasoning_tokens": 350,
+          "pi_total_tokens": 16548
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "8026387f",
+        "pi_parent_id": "4e93d57e",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67d07f8887d0b8fdd6b00d024310",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-12T15:27:23.300Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_b4e412624e6a4b51a86b7131ddd2318c|fc_0b9dae5e3a55b2c5016b1d67daaac487d0830ed20229a8033f",
+          "function_name": "bash",
+          "arguments": {
+            "command": "python -m pip list; ls -a /testbed /root/.cache/uv | head -55; grep -n 'sys\\.' copier/_template.py; grep -nE 'def _execute_tasks|\\.run\\(' copier/_main.py | head -25; git log -6 --oneline",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_b4e412624e6a4b51a86b7131ddd2318c|fc_0b9dae5e3a55b2c5016b1d67daaac487d0830ed20229a8033f",
+            "content": "Package                 Version\n----------------------- --------\nanaconda-anon-usage     0.4.4\narchspec                0.2.3\nargcomplete             3.5.3\nboltons                 23.0.0\nBrotli                  1.0.9\ncertifi                 2024.7.4\ncffi                    1.16.0\ncharset-normalizer      3.3.2\nconda                   24.7.1\nconda-content-trust     0.2.0\nconda-libmamba-solver   24.7.0\nconda-package-handling  2.3.0\nconda_package_streaming 0.10.0\ncryptography            42.0.5\ndecorator               4.4.2\ndistro                  1.9.0\nflake8                  5.0.4\nfrozendict              2.4.2\ngitdb                   4.0.12\nGitPython               3.1.44\nidna                    3.7\njsonpatch               1.33\njsonpointer             2.1\nlibmambapy              1.5.8\nmccabe                  0.7.0\nmenuinst                2.1.2\npackaging               24.1\npip                     24.2\nplatformdirs            3.10.0\npluggy                  1.0.0\npycodestyle             2.9.1\npycosat                 0.6.6\npycparser               2.21\npyflakes                2.5.0\nPySocks                 1.7.1\nrequests                2.32.3\nruamel.yaml             0.17.21\nsetuptools              72.1.0\nsimplejson              3.20.1\nsix                     1.17.0\nsmmap                   5.0.2\ntqdm                    4.66.4\ntruststore              0.8.0\ntyping_extensions       4.12.2\nurllib3                 2.2.2\nwheel                   0.43.0\nytsaurus-client         0.13.24\nytsaurus-yson           0.4.5\nzstandard               0.22.0\nls: cannot access '/root/.cache/uv': No such file or directory\n/testbed:\n.\n..\n.devcontainer\n.editorconfig\n.envrc\n.git\n.github\n.gitignore\n.gitpod.yml\n.pre-commit-config.yaml\n.prettierignore\n.prettierrc.yml\n.python-version\n.readthedocs.yml\n.vscode\nCHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.md\ncopier\ndevbox.json\ndevbox.lock\ndevtasks.py\ndocs\nimg\nmkdocs.yml\nmkdocs_hooks.py\npyproject.toml\nrenovate.json\ntests\nuv.lock\n226:            if sys.version_info >= (3, 12):\n381:    def _execute_tasks(self, tasks: Sequence[Task]) -> None:\n423:                process = subprocess.run(task_cmd, shell=use_shell, env=local.env)\ne05ddfe fix: avoid double-escaping backslashes in Git paths with PathSpec v1.1.0+\n710b826 build(deps): update dependency pathspec to v1.1.0\nbd244c6 build(deps): update dependency ruff to v0.15.12\n3553d23 build(deps): update dependency packaging to v26.2\nc1bbbe4 build(deps): update dependency inline-snapshot to v0.32.7\neae5405 build(deps): update dependency rumdl to v0.1.81",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20235,
+        "completion_tokens": 104,
+        "cached_tokens": 16050,
+        "cost_usd": 0.013106,
+        "extra": {
+          "cache_write_tokens": 4182,
+          "reasoning_tokens": 16,
+          "pi_total_tokens": 20339
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "15100d93",
+        "pi_parent_id": "65b46c5f",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67d94eb887d08f7e1245f925a0e3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-12T15:27:35.246Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e9ca285a58a0499187cda006f2e73208|fc_0b9dae5e3a55b2c5016b1d67e6a63887d0be19508be6217d77",
+          "function_name": "read",
+          "arguments": {
+            "path": "copier/_main.py",
+            "offset": 377,
+            "limit": 59
+          }
+        },
+        {
+          "tool_call_id": "call_7b1602167e424d04ba6eb44f74047d5e|fc_0b9dae5e3a55b2c5016b1d67e71c6487d08eb6a92688fb9789",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/test_migrations.py",
+            "offset": 1,
+            "limit": 136
+          }
+        },
+        {
+          "tool_call_id": "call_69b391ebd0bf4f059e1d31b734763241|fc_0b9dae5e3a55b2c5016b1d67e71c6487d096be7249219fd7a3",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/helpers.py",
+            "offset": 1,
+            "limit": 165
+          }
+        },
+        {
+          "tool_call_id": "call_ec80ed34998e40c5a03bbbe14cf38a5a|fc_0b9dae5e3a55b2c5016b1d67e71c6487d09f9fabb5cf21c427",
+          "function_name": "bash",
+          "arguments": {
+            "command": "uv sync --python $(command -v python)",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e9ca285a58a0499187cda006f2e73208|fc_0b9dae5e3a55b2c5016b1d67e6a63887d0be19508be6217d77",
+            "content": "and isinstance(v, JSONSerializable)\n        )\n        return answers\n\n    def _execute_tasks(self, tasks: Sequence[Task]) -> None:\n        \"\"\"Run the given tasks.\n\n        Arguments:\n            tasks: The list of tasks to run.\n        \"\"\"\n        operation = _operation.get()\n        for i, task in enumerate(tasks):\n            extra_context = {f\"_{k}\": v for k, v in task.extra_vars.items()}\n            extra_context[\"_copier_operation\"] = operation\n\n            if not cast_to_bool(self._render_value(task.condition, extra_context)):\n                continue\n\n            task_cmd = task.cmd\n            if isinstance(task_cmd, str):\n                task_cmd = self._render_string(task_cmd, extra_context)\n                use_shell = True\n            else:\n                task_cmd = [\n                    self._render_string(str(part), extra_context) for part in task_cmd\n                ]\n                use_shell = False\n\n            if not self.quiet:\n                print(\n                    colors.info\n                    | f\" > Running task {i + 1} of {len(tasks)}: {task_cmd}\",\n                    file=sys.stderr,\n                )\n            if self.pretend:\n                continue\n\n            working_directory = (\n                # We can't use _render_path here, as that function has special handling\n                # for files in the template\n                self.subproject.local_abspath\n                / Path(self._render_string(str(task.working_directory), extra_context))\n            ).absolute()\n\n            extra_env = {k[1:].upper(): str(v) for k, v in extra_context.items()}\n            with local.cwd(working_directory), local.env(**extra_env):\n                process = subprocess.run(task_cmd, shell=use_shell, env=local.env)\n                if process.returncode:\n                    raise TaskError.from_process(process)\n\n    def _render_context(self) -> AnyByStrMutableMapping:\n        \"\"\"Produce render context for Jinja.\"\"\"\n        conf = LazyDict(\n            {\n                \"src_path\": lambda: PurePath(self.template.local_abspath),\n                \"dst_path\": lambda: PurePath(self.dst_path),\n                \"answers_file\": lambda: PurePath(self.answers_relpath),\n                \"vcs_ref\": lambda: self.resolved_vcs_ref,\n                \"vcs_ref_hash\": lambda: self.template.commit_hash,\n\n[1479 more lines in file. Use offset=436 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_7b1602167e424d04ba6eb44f74047d5e|fc_0b9dae5e3a55b2c5016b1d67e71c6487d08eb6a92688fb9789",
+            "content": "import json\nfrom collections.abc import Mapping, Sequence\nfrom pathlib import Path\nfrom typing import Any\n\nimport pytest\nfrom plumbum import local\n\nfrom copier import run_copy, run_update\nfrom copier._user_data import load_answersfile_data\nfrom copier.errors import UnsafeTemplateError, UserMessageError\n\nfrom .helpers import (\n    BRACKET_ENVOPS,\n    COPIER_ANSWERS_FILE,\n    PROJECT_TEMPLATE,\n    build_file_tree,\n    git,\n    git_save,\n)\n\nSRC = Path(f\"{PROJECT_TEMPLATE}_migrations\").absolute()\n\n\ndef test_basic_migration(tmp_path_factory: pytest.TempPathFactory) -> None:\n    \"\"\"Test a basic migration running on every version\"\"\"\n    src, dst = map(tmp_path_factory.mktemp, (\"src\", \"dst\"))\n\n    with local.cwd(src):\n        build_file_tree(\n            {\n                **COPIER_ANSWERS_FILE,\n                \"copier.yml\": (\n                    \"\"\"\\\n                    _migrations:\n                        - touch foo\n                    \"\"\"\n                ),\n            }\n        )\n        git_save(tag=\"v1\")\n    with local.cwd(dst):\n        run_copy(src_path=str(src))\n        git_save()\n\n    assert not (dst / \"foo\").exists()  # Migrations don't run on initial copy\n\n    with local.cwd(src):\n        git(\"tag\", \"v2\")\n    with local.cwd(dst):\n        run_update(defaults=True, overwrite=True, unsafe=True)\n\n    assert (dst / \"foo\").is_file()\n\n\n@pytest.mark.parametrize(\n    \"command\",\n    [\n        \"touch foo\",\n        [\"touch\", \"foo\"],\n        {\"command\": \"touch foo\"},\n        {\"command\": [\"touch\", \"foo\"]},\n    ],\n)\n@pytest.mark.parametrize(\"envops\", [{}, BRACKET_ENVOPS])\ndef test_post_migration_by_default(\n    tmp_path_factory: pytest.TempPathFactory,\n    envops: Mapping[str, Any],\n    command: str | Sequence[str] | Mapping[str, Any],\n) -> None:\n    \"\"\"Test a basic migration running on every version\"\"\"\n    src, dst = map(tmp_path_factory.mktemp, (\"src\", \"dst\"))\n\n    v_start = envops.get(\"variable_start_string\", \"{{\")\n    v_end = envops.get(\"variable_end_string\", \"}}\")\n\n    with local.cwd(src):\n        build_file_tree(\n            {\n                f\"{v_start} _copier_conf.answers_file {v_end}.jinja\": (\n                    f\"{v_start} _copier_answers|tojson {v_end}\"\n                ),\n                \"copier.yml\": (\n                    f\"\"\"\\\n                    _envops: {json.dumps(envops)}\n                    _migrations:\n                        - {json.dumps(command)}\n                    \"\"\"\n                ),\n            }\n        )\n        git_save(tag=\"v1\")\n    with local.cwd(dst):\n        run_copy(src_path=str(src))\n        git_save()\n\n    assert not (dst / \"foo\").exists()  # Migrations don't run on initial copy\n\n    with local.cwd(src):\n        git(\"tag\", \"v2\")\n    with local.cwd(dst):\n        run_update(defaults=True, overwrite=True, unsafe=True)\n\n    assert (dst / \"foo\").is_file()\n\n\ndef test_requires_unsafe(tmp_path_factory: pytest.TempPathFactory) -> None:\n    \"\"\"Tests that migrations require the unsafe flag to be passed\"\"\"\n    src, dst = map(tmp_path_factory.mktemp, (\"src\", \"dst\"))\n\n    with local.cwd(src):\n        build_file_tree(\n            {\n                **COPIER_ANSWERS_FILE,\n                \"copier.yml\": (\n                    \"\"\"\\\n                    _migrations:\n                        - touch foo\n                    \"\"\"\n                ),\n            }\n        )\n        git_save(tag=\"v1\")\n    with local.cwd(dst):\n        run_copy(src_path=str(src))\n        git_save()\n\n    assert not (dst / \"foo\").exists()  # Migrations don't run on initial copy\n\n    with local.cwd(src):\n        git(\"tag\", \"v2\")\n    with local.cwd(dst):\n        with pytest.raises(UnsafeTemplateError):\n            run_update(defaults=True, overwrite=True, unsafe=False)\n\n    assert not (dst / \"foo\").exists()\n\n[473 more lines in file. Use offset=137 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_69b391ebd0bf4f059e1d31b734763241|fc_0b9dae5e3a55b2c5016b1d67e71c6487d096be7249219fd7a3",
+            "content": "from __future__ import annotations\n\nimport filecmp\nimport json\nimport os\nimport sys\nimport textwrap\nfrom collections.abc import Mapping\nfrom enum import Enum\nfrom hashlib import sha1\nfrom pathlib import Path\nfrom typing import TYPE_CHECKING, Any, Protocol\n\nfrom pexpect.popen_spawn import PopenSpawn\nfrom plumbum import local\nfrom plumbum.cmd import git as _git\nfrom plumbum.machines import LocalCommand\nfrom prompt_toolkit.input.ansi_escape_sequences import REVERSE_ANSI_SEQUENCES\nfrom prompt_toolkit.keys import Keys\nfrom pytest_gitconfig.plugin import DEFAULT_GIT_USER_EMAIL, DEFAULT_GIT_USER_NAME\n\nimport copier\nfrom copier._types import StrOrPath\n\nif TYPE_CHECKING:\n    from pexpect.spawnbase import SpawnBase\n\nPROJECT_TEMPLATE = Path(__file__).parent / \"demo\"\n\nDATA = {\n    \"py3\": True,\n    \"make_secret\": lambda: sha1(os.urandom(48)).hexdigest(),\n    \"myvar\": \"awesome\",\n    \"what\": \"world\",\n    \"project_name\": \"Copier\",\n    \"version\": \"2.0.0\",\n    \"description\": \"A library for rendering projects templates\",\n}\n\nCOPIER_CMD = local.get(\n    # Allow debugging in VSCode\n    # HACK https://github.com/microsoft/vscode-python/issues/14222\n    str(Path(sys.executable).parent / \"copier.cmd\"),\n    str(Path(sys.executable).parent / \"copier\"),\n    # uv installs the executable as copier.cmd in Windows\n    \"copier.cmd\",\n    \"copier\",\n)\n\n# Executing copier this way allows to debug subprocesses using debugpy\n# See https://github.com/microsoft/debugpy/issues/596#issuecomment-824643237\nCOPIER_PATH = (sys.executable, \"-m\", \"copier\")\n\n# Helpers to use with tests designed for old copier bracket envops defaults\nBRACKET_ENVOPS = {\n    \"autoescape\": False,\n    \"block_end_string\": \"%]\",\n    \"block_start_string\": \"[%\",\n    \"comment_end_string\": \"#]\",\n    \"comment_start_string\": \"[#\",\n    \"keep_trailing_newline\": True,\n    \"variable_end_string\": \"]]\",\n    \"variable_start_string\": \"[[\",\n}\nBRACKET_ENVOPS_JSON = json.dumps(BRACKET_ENVOPS)\nSUFFIX_TMPL = \".tmpl\"\n\nCOPIER_ANSWERS_FILE: Mapping[StrOrPath, str | bytes | Path] = {\n    \"{{ _copier_conf.answers_file }}.jinja\": (\"{{ _copier_answers|tojson }}\")\n}\n\n\nclass Spawn(Protocol):\n    def __call__(\n        self, cmd: tuple[str, ...], *, timeout: int | None = ...\n    ) -> PopenSpawn: ...\n\n\nclass Keyboard(str, Enum):\n    ControlH = REVERSE_ANSI_SEQUENCES[Keys.ControlH]\n    ControlI = REVERSE_ANSI_SEQUENCES[Keys.ControlI]\n    ControlC = REVERSE_ANSI_SEQUENCES[Keys.ControlC]\n    Enter = \"\\r\"\n    Esc = REVERSE_ANSI_SEQUENCES[Keys.Escape]\n\n    Home = REVERSE_ANSI_SEQUENCES[Keys.Home]\n    End = REVERSE_ANSI_SEQUENCES[Keys.End]\n\n    Up = REVERSE_ANSI_SEQUENCES[Keys.Up]\n    Down = REVERSE_ANSI_SEQUENCES[Keys.Down]\n    Right = REVERSE_ANSI_SEQUENCES[Keys.Right]\n    Left = REVERSE_ANSI_SEQUENCES[Keys.Left]\n\n    # Equivalent keystrokes in terminals; see python-prompt-toolkit for\n    # further explanations\n    Alt = Esc\n    Backspace = ControlH\n    Tab = ControlI\n\n\ndef render(tmp_path: Path, **kwargs: Any) -> None:\n    kwargs.setdefault(\"quiet\", True)\n    copier.run_copy(str(PROJECT_TEMPLATE), tmp_path, data=DATA, **kwargs)\n\n\ndef assert_file(tmp_path: Path, *path: str) -> None:\n    p1 = tmp_path.joinpath(*path)\n    p2 = PROJECT_TEMPLATE.joinpath(*path)\n    assert filecmp.cmp(p1, p2)\n\n\ndef build_file_tree(\n    spec: Mapping[StrOrPath, str | bytes | Path],\n    dedent: bool = True,\n    encoding: str = \"utf-8\",\n) -> None:\n    \"\"\"Builds a file tree based on the received spec.\n\n    Params:\n        spec:\n            A mapping from filesystem paths to file contents. If the content is\n            a Path object a symlink to the path will be created instead.\n\n        dedent: Dedent file contents.\n    \"\"\"\n    for path, contents in spec.items():\n        path = Path(path)\n        path.parent.mkdir(parents=True, exist_ok=True)\n        if isinstance(contents, Path):\n            path.symlink_to(contents)\n        else:\n            binary = isinstance(contents, bytes)\n            if not binary and dedent:\n                assert isinstance(contents, str)\n                contents = textwrap.dedent(contents)\n            mode = \"wb\" if binary else \"w\"\n            enc = None if binary else encoding\n            with Path(path).open(mode, encoding=enc) as fd:\n                fd.write(contents)\n\n\ndef expect_prompt(\n    tui: SpawnBase,\n    name: str,\n    expected_type: str,\n    help: str | None = None,\n) -> None:\n    \"\"\"Check that we get a prompt in the standard form\"\"\"\n    if help:\n        tui.expect_exact(help)\n    else:\n        tui.expect_exact(name)\n        if expected_type != \"str\":\n            tui.expect_exact(f\"({expected_type})\")\n\n\ngit: LocalCommand = _git.with_env(\n    GIT_AUTHOR_NAME=DEFAULT_GIT_USER_NAME,\n    GIT_AUTHOR_EMAIL=DEFAULT_GIT_USER_EMAIL,\n    GIT_COMMITTER_NAME=DEFAULT_GIT_USER_NAME,\n    GIT_COMMITTER_EMAIL=DEFAULT_GIT_USER_EMAIL,\n)\n\n\ndef git_save(\n\n[31 more lines in file. Use offset=166 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_ec80ed34998e40c5a03bbbe14cf38a5a|fc_0b9dae5e3a55b2c5016b1d67e71c6487d09f9fabb5cf21c427",
+            "content": "Using CPython 3.12.4 interpreter at: /opt/conda/bin/python\nCreating virtual environment at: .venv\nResolved 97 packages in 27ms\n   Building copier @ file:///testbed\nDownloading rumdl (5.3MiB)\nDownloading virtualenv (5.6MiB)\nDownloading ruff (10.8MiB)\nDownloading mypy (14.1MiB)\nDownloading taplo (4.3MiB)\nDownloading pydantic-core (2.0MiB)\nDownloading pygments (1.2MiB)\n\n\nCommand timed out after 60 seconds",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21172,
+        "completion_tokens": 669,
+        "cached_tokens": 20232,
+        "cost_usd": 0.0110617,
+        "extra": {
+          "cache_write_tokens": 937,
+          "reasoning_tokens": 547,
+          "pi_total_tokens": 21841
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d4e630b2",
+        "pi_parent_id": "721caf18",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d67de49bc87d09f3cce5d7f833b61",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-12T15:28:40.070Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_d2eb42424222467b92893e39ee05433e|fc_0b9dae5e3a55b2c5016b1d6827a85487d091b2d98104fd5a1a",
+          "function_name": "bash",
+          "arguments": {
+            "command": "find /root/.cache/uv -path '*/plumbum/commands/base.py' -o -path '*/plumbum/commands/processes.py'; ls .venv/bin; uv sync --python $(command -v python) --no-dev",
+            "timeout": 30
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_d2eb42424222467b92893e39ee05433e|fc_0b9dae5e3a55b2c5016b1d6827a85487d091b2d98104fd5a1a",
+            "content": "/root/.cache/uv/archive-v0/m89I_3E-7kn5co_mbx4hn/plumbum/commands/base.py\n/root/.cache/uv/archive-v0/m89I_3E-7kn5co_mbx4hn/plumbum/commands/processes.py\nactivate\nactivate.bat\nactivate.csh\nactivate.fish\nactivate.nu\nactivate.ps1\nactivate_this.py\ndeactivate.bat\npydoc.bat\npython\npython3\npython3.12\nResolved 97 packages in 2ms\n   Building copier @ file:///testbed\nDownloading pygments (1.2MiB)\nDownloading pydantic-core (2.0MiB)\n      Built copier @ file:///testbed\n Downloading pygments\n Downloading pydantic-core\nPrepared 5 packages in 13.81s\nInstalled 21 packages in 50ms\n + annotated-types==0.7.0\n + colorama==0.4.6\n + copier==0.1.dev2183+ge05ddfec0 (from file:///testbed)\n + dunamai==1.26.1\n + funcy==2.0\n + jinja2==3.1.6\n + jinja2-ansible-filters==1.3.2\n + markupsafe==3.0.3\n + packaging==26.2\n + pathspec==1.1.0\n + platformdirs==4.9.6\n + plumbum==1.10.0\n + prompt-toolkit==3.0.51\n + pydantic==2.13.3\n + pydantic-core==2.46.3\n + pygments==2.20.0\n + pyyaml==6.0.3\n + questionary==2.1.1\n + typing-extensions==4.15.0\n + typing-inspection==0.4.2\n + wcwidth==0.6.0",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 24616,
+        "completion_tokens": 114,
+        "cached_tokens": 21169,
+        "cost_usd": 0.011872899999999999,
+        "extra": {
+          "cache_write_tokens": 3444,
+          "reasoning_tokens": 38,
+          "pi_total_tokens": 24730
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4c1d39ac",
+        "pi_parent_id": "365f4cd1",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6826299887d0b98847889b756597",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-12T15:28:58.838Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_01e91d9149764d178f6bb7676f3424ca|fc_0b9dae5e3a55b2c5016b1d6839998487d08595216be2dec926",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -nE 'def (run|bgrun|run_proc)' .venv/lib/python3.12/site-packages/plumbum/commands/{base,processes}.py; grep -nE 'def (_popen|popen)' .venv/lib/python3.12/site-packages/plumbum/machines/local.py; grep -nE 'rmtree\\(' copier/_main.py; grep -nE 'changelog' CONTRIBUTING.md",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_01e91d9149764d178f6bb7676f3424ca|fc_0b9dae5e3a55b2c5016b1d6839998487d08595216be2dec926",
+            "content": ".venv/lib/python3.12/site-packages/plumbum/commands/base.py:173:    def bgrun(self, args=(), **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:207:        def runner():\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:223:    def run(self, args=(), **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:261:    def run_bg(self, **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:268:    def run_fg(self, **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:275:    def run_tee(self, **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:282:    def run_tf(self, **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:289:    def run_retcode(self, **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/base.py:296:    def run_nohup(self, **kwargs):\n.venv/lib/python3.12/site-packages/plumbum/commands/processes.py:94:        def run(self):\n.venv/lib/python3.12/site-packages/plumbum/commands/processes.py:301:def run_proc(proc, retcode, timeout=None):\n113:    def popen(self, args=(), cwd=None, env=None, **kwargs):\n247:    def _popen(\n1259:                rmtree(self.subproject.local_abspath)\n191:our [changelog](CHANGELOG.md). Changes that are included there are of type `fix`, `feat`\n193:meaningful in the changelog, then please don't use one of those categories.\n198:changelog, then please squash the PR on merge, and change the commit message to make it\n229:# Create a new changelog entry and bump the version automatically\n241:1. Copy the just added changelog entry from [CHANGELOG](CHANGELOG.md) and paste it as a",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25164,
+        "completion_tokens": 118,
+        "cached_tokens": 24613,
+        "cost_usd": 0.0050173,
+        "extra": {
+          "cache_write_tokens": 548,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 25282
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e0b66446",
+        "pi_parent_id": "7d0c3837",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6838e22487d0a7579e55f08c75d6",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-12T15:29:03.550Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_3a5963ec73b247caac4500a4df690d66|fc_0b9dae5e3a55b2c5016b1d683e17c887d0b1baef677f6f9d44",
+          "function_name": "read",
+          "arguments": {
+            "path": ".venv/lib/python3.12/site-packages/plumbum/commands/base.py",
+            "offset": 160,
+            "limit": 87
+          }
+        },
+        {
+          "tool_call_id": "call_7c65002ee956471dbb719f7e5943df02|fc_0b9dae5e3a55b2c5016b1d683f661887d0988e7d88028f30b8",
+          "function_name": "read",
+          "arguments": {
+            "path": ".venv/lib/python3.12/site-packages/plumbum/commands/processes.py",
+            "offset": 285,
+            "limit": 56
+          }
+        },
+        {
+          "tool_call_id": "call_c127bfee0e0740ae9f9b7d7b3bda107f|fc_0b9dae5e3a55b2c5016b1d683f661887d09fdc867318c04689",
+          "function_name": "read",
+          "arguments": {
+            "path": ".venv/lib/python3.12/site-packages/plumbum/machines/local.py",
+            "offset": 242,
+            "limit": 82
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_3a5963ec73b247caac4500a4df690d66|fc_0b9dae5e3a55b2c5016b1d683e17c887d0b1baef677f6f9d44",
+            "content": ":param args: Any arguments to be passed to the process (a tuple)\n\n        :param kwargs: Any keyword-arguments to be passed to the ``Popen`` constructor\n\n        :returns: A ``Popen``-like object\n        \"\"\"\n        raise NotImplementedError()\n\n    def nohup(self, cwd=\".\", stdout=\"nohup.out\", stderr=None, append=True):\n        \"\"\"Runs a command detached.\"\"\"\n        return self.machine.daemonic_popen(self, cwd, stdout, stderr, append)\n\n    @contextlib.contextmanager\n    def bgrun(self, args=(), **kwargs):\n        \"\"\"Runs the given command as a context manager, allowing you to create a\n        `pipeline <http://en.wikipedia.org/wiki/Pipeline_(computing)>`_ (not in the UNIX sense)\n        of programs, parallelizing their work. In other words, instead of running programs\n        one after the other, you can start all of them at the same time and wait for them to\n        finish. For a more thorough review, see\n        `Lightweight Asynchronism <http://tomerfiliba.com/blog/Toying-with-Context-Managers/>`_.\n\n        Example::\n\n            from plumbum.cmd import mkfs\n\n            with mkfs[\"-t\", \"ext3\", \"/dev/sda1\"] as p1:\n                with mkfs[\"-t\", \"ext3\", \"/dev/sdb1\"] as p2:\n                    pass\n\n        .. note::\n\n           When processes run in the **background** (either via ``popen`` or\n           :class:`& BG <plumbum.commands.BG>`), their stdout/stderr pipes might fill up,\n           causing them to hang. If you know a process produces output, be sure to consume it\n           every once in a while, using a monitoring thread/reactor in the background.\n           For more info, see `#48 <https://github.com/tomerfiliba/plumbum/issues/48>`_\n\n        For the arguments, see :func:`run <BaseCommand.run>`.\n\n        :returns: A Popen object, augmented with a ``.run()`` method, which returns a tuple of\n                  (return code, stdout, stderr)\n        \"\"\"\n        retcode = kwargs.pop(\"retcode\", 0)\n        timeout = kwargs.pop(\"timeout\", None)\n        p = self.popen(args, **kwargs)\n        was_run = [False]\n\n        def runner():\n            if was_run[0]:\n                return None  # already done\n            was_run[0] = True\n            try:\n                return run_proc(p, retcode, timeout)\n            finally:\n                del p.run  # to break cyclic reference p -> cell -> p\n                for f in (p.stdin, p.stdout, p.stderr):\n                    with contextlib.suppress(Exception):\n                        f.close()\n\n        p.run = runner\n        yield p\n        runner()\n\n    def run(self, args=(), **kwargs):\n        \"\"\"Runs the given command (equivalent to popen() followed by\n        :func:`run_proc <plumbum.commands.run_proc>`). If the exit code of the process does\n        not match the expected one, :class:`ProcessExecutionError\n        <plumbum.commands.ProcessExecutionError>` is raised.\n\n        :param args: Any arguments to be passed to the process (a tuple)\n\n        :param retcode: The expected return code of this process (defaults to 0).\n                        In order to disable exit-code validation, pass ``None``. It may also\n                        be a tuple (or any iterable) of expected exit codes.\n\n                        .. note:: this argument must be passed as a keyword argument.\n\n        :param timeout: The maximal amount of time (in seconds) to allow the process to run.\n                        ``None`` means no timeout is imposed; otherwise, if the process hasn't\n                        terminated after that many seconds, the process will be forcefully\n                        terminated an exception will be raised\n\n                        .. note:: this argument must be passed as a keyword argument.\n\n        :param kwargs: Any keyword-arguments to be passed to the ``Popen`` constructor\n\n        :returns: A tuple of (return code, stdout, stderr)\n\n[363 more lines in file. Use offset=247 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_7c65002ee956471dbb719f7e5943df02|fc_0b9dae5e3a55b2c5016b1d683f661887d0988e7d88028f30b8",
+            "content": "global _shutting_down  # noqa: PLW0603\n    _shutting_down = True\n    # Make sure this still exists (don't throw error in atexit!)\n    # TODO: not sure why this would be \"falsey\", though\n    if _timeout_queue:  # type: ignore[truthy-bool]\n        _timeout_queue.put((SystemExit, 0))\n        # grace period\n        bgthd.join(0.1)\n\n\natexit.register(_shutdown_bg_threads)\n\n\n# ===================================================================================================\n# run_proc\n# ===================================================================================================\ndef run_proc(proc, retcode, timeout=None):\n    \"\"\"Waits for the given process to terminate, with the expected exit code\n\n    :param proc: a running Popen-like object, with all the expected methods.\n\n    :param retcode: the expected return (exit) code of the process. It defaults to 0 (the\n                    convention for success). If ``None``, the return code is ignored.\n                    It may also be a tuple (or any object that supports ``__contains__``)\n                    of expected return codes.\n\n    :param timeout: the number of seconds (a ``float``) to allow the process to run, before\n                    forcefully terminating it. If ``None``, not timeout is imposed; otherwise\n                    the process is expected to terminate within that timeout value, or it will\n                    be killed and :class:`ProcessTimedOut <plumbum.cli.ProcessTimedOut>`\n                    will be raised\n\n    :returns: A tuple of (return code, stdout, stderr)\n    \"\"\"\n    _register_proc_timeout(proc, timeout)\n    stdout, stderr = proc.communicate()\n    proc._end_time = time.time()\n    if not stdout:\n        stdout = b\"\"\n    if not stderr:\n        stderr = b\"\"\n    if getattr(proc, \"custom_encoding\", None):\n        stdout = stdout.decode(proc.custom_encoding, \"ignore\")\n        stderr = stderr.decode(proc.custom_encoding, \"ignore\")\n\n    return _check_process(proc, retcode, timeout, stdout, stderr)\n\n\n# ===================================================================================================\n# iter_lines\n# ===================================================================================================\n\nBY_POSITION = object()\nBY_TYPE = object()\nDEFAULT_ITER_LINES_MODE = BY_POSITION\nDEFAULT_BUFFER_SIZE = math.inf\n\n[77 more lines in file. Use offset=341 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_c127bfee0e0740ae9f9b7d7b3bda107f|fc_0b9dae5e3a55b2c5016b1d683f661887d09fdc867318c04689",
+            "content": "# search for command\n            return LocalCommand(self.which(cmd))\n\n        raise TypeError(f\"cmd must not be a RemotePath: {cmd!r}\")\n\n    def _popen(\n        self,\n        executable,\n        argv,\n        stdin=PIPE,\n        stdout=PIPE,\n        stderr=PIPE,\n        cwd=None,\n        env=None,\n        new_session=False,\n        **kwargs,\n    ):\n        if new_session:\n            kwargs[\"start_new_session\"] = True\n\n        if IS_WIN32 and \"startupinfo\" not in kwargs and stdin not in (sys.stdin, None):\n            # pylint: disable-next=used-before-assignment\n            subsystem = get_pe_subsystem(str(executable))\n\n            # pylint: disable-next=used-before-assignment\n            if subsystem == IMAGE_SUBSYSTEM_WINDOWS_CUI:\n                # don't open a new console\n                sui = subprocess.STARTUPINFO()\n                kwargs[\"startupinfo\"] = sui\n                if hasattr(subprocess, \"_subprocess\"):\n                    sui.dwFlags |= (\n                        subprocess._subprocess.STARTF_USESHOWWINDOW\n                    )  # @UndefinedVariable\n                    sui.wShowWindow = (\n                        subprocess._subprocess.SW_HIDE\n                    )  # @UndefinedVariable\n                else:\n                    sui.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # @UndefinedVariable\n                    sui.wShowWindow = subprocess.SW_HIDE  # @UndefinedVariable\n\n        if cwd is None:\n            cwd = self.cwd\n\n        envs = [self.env, env]\n        env = {}\n        for _env in envs:\n            if not _env:\n                continue\n            if isinstance(_env, BaseEnv):\n                _env = _env.getdict()\n            env.update(_env)\n\n        if self._as_user_stack:\n            argv, executable = self._as_user_stack[-1](argv)\n\n        logger.debug(\"Running %r\", argv)\n        proc = PlumbumLocalPopen(\n            argv,\n            executable=str(executable),\n            stdin=stdin,\n            stdout=stdout,\n            stderr=stderr,\n            cwd=str(cwd),\n            env=env,\n            **kwargs,\n        )  # bufsize = 4096\n        proc._start_time = time.time()\n        proc.custom_encoding = self.custom_encoding\n        proc.argv = argv\n        return proc\n\n    def daemonic_popen(self, command, cwd=\"/\", stdout=None, stderr=None, append=True):\n        \"\"\"\n        On POSIX systems:\n\n        Run ``command`` as a UNIX daemon: fork a child process to setpid, redirect std handles to /dev/null,\n        umask, close all fds, chdir to ``cwd``, then fork and exec ``command``. Returns a ``Popen`` process that\n        can be used to poll/wait for the executed command (but keep in mind that you cannot access std handles)\n\n        On Windows:\n\n        Run ``command`` as a \"Windows daemon\": detach from controlling console and create a new process group.\n\n[142 more lines in file. Use offset=324 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 25773,
+        "completion_tokens": 135,
+        "cached_tokens": 25161,
+        "cost_usd": 0.0053946,
+        "extra": {
+          "cache_write_tokens": 609,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 25908
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "1b3457f5",
+        "pi_parent_id": "6ee1e2e7",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d683d6e5c87d0984fc76d75b7e19e",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 13,
+      "timestamp": "2026-12-12T15:29:11.170Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_c01919e47a784e649e124c8523f33b56|fc_0b9dae5e3a55b2c5016b1d6846dddc87d083f39f2944d6980e",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -Rn 'handle_remove_readonly\\|_temp_clone' copier tests; grep -nE 'git\\[|run_proc\\(' copier/_main.py | tail -24; grep -n 'def __call__' .venv/lib/python3.12/site-packages/plumbum/commands/base.py",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_c01919e47a784e649e124c8523f33b56|fc_0b9dae5e3a55b2c5016b1d6846dddc87d083f39f2944d6980e",
+            "content": "copier/_template.py:26:from ._tools import copier_version, handle_remove_readonly\ncopier/_template.py:225:        if temp_clone := self._temp_clone():\ncopier/_template.py:230:                    onexc=handle_remove_readonly,\ncopier/_template.py:236:                    onerror=handle_remove_readonly,\ncopier/_template.py:239:    def _temp_clone(self) -> Path | None:\ncopier/_tools.py:153:def handle_remove_readonly(\n1461:                diff_added_cmd = git[\n1474:                diff_cmd = git[\n1510:                apply_cmd = git[\n1520:                ignored_files = git[\"status\", \"--ignored\", \"--porcelain\"]()\n1623:                            git[\"update-index\", \"--index-info\"]\n108:    def __call__(self, *args, **kwargs):",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 27933,
+        "completion_tokens": 327,
+        "cached_tokens": 25770,
+        "cost_usd": 0.011253,
+        "extra": {
+          "cache_write_tokens": 2160,
+          "reasoning_tokens": 238,
+          "pi_total_tokens": 28260
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "cc759f2b",
+        "pi_parent_id": "1550bbaa",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6842620487d08ec204a8e2e2df55",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 14,
+      "timestamp": "2026-12-12T15:29:24.689Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e4cd56370e10451fa8b8b0371c4fab68|fc_0b9dae5e3a55b2c5016b1d68518a2487d0a0036a573846757f",
+          "function_name": "edit",
+          "arguments": {
+            "path": "copier/_cli.py",
+            "edits": [
+              {
+                "oldText": "import json\nimport sys\nfrom collections.abc import Callable, Iterable\nfrom os import PathLike\nfrom pathlib import Path\nfrom textwrap import dedent",
+                "newText": "import json\nimport signal\nimport sys\nfrom collections.abc import Callable, Iterable, Iterator\nfrom contextlib import contextmanager\nfrom os import PathLike\nfrom pathlib import Path\nfrom textwrap import dedent\nfrom threading import current_thread, main_thread\nfrom types import FrameType\nfrom typing import NoReturn"
+              },
+              {
+                "oldText": "def _handle_exceptions(method: Callable[[], int | None]) -> int:\n    \"\"\"Handle exceptions while running a method.\"\"\"\n    try:\n        try:\n            exit_code = method()",
+                "newText": "def _exit_on_sigterm(signum: int, _frame: FrameType | None) -> NoReturn:\n    # Unwind the stack so active workers can clean up their temporary files.\n    raise SystemExit(128 + signum)\n\n\n@contextmanager\ndef _handle_sigterm() -> Iterator[None]:\n    # Don't override signal handling set by callers embedding the CLI.\n    if (\n        current_thread() is not main_thread()\n        or signal.getsignal(signal.SIGTERM) != signal.SIG_DFL\n    ):\n        yield\n        return\n    previous = signal.signal(signal.SIGTERM, _exit_on_sigterm)\n    try:\n        yield\n    finally:\n        signal.signal(signal.SIGTERM, previous)\n\n\ndef _handle_exceptions(method: Callable[[], int | None]) -> int:\n    \"\"\"Handle exceptions while running a method.\"\"\"\n    try:\n        try:\n            with _handle_sigterm():\n                exit_code = method()"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e4cd56370e10451fa8b8b0371c4fab68|fc_0b9dae5e3a55b2c5016b1d68518a2487d0a0036a573846757f",
+            "content": "Successfully replaced 2 block(s) in copier/_cli.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 28452,
+        "completion_tokens": 863,
+        "cached_tokens": 27930,
+        "cost_usd": 0.012726500000000002,
+        "extra": {
+          "cache_write_tokens": 519,
+          "reasoning_tokens": 454,
+          "pi_total_tokens": 29315
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "e1f2da6b",
+        "pi_parent_id": "48ded6e5",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d684a85c887d087a62f34fe406efb",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 15,
+      "timestamp": "2026-12-12T15:29:33.641Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_21e9e10650bf49b09cbd0dea5f054735|fc_0b9dae5e3a55b2c5016b1d6859796887d0b7778e29d8a2d89e",
+          "function_name": "edit",
+          "arguments": {
+            "path": "copier/_vcs.py",
+            "edits": [
+              {
+                "oldText": "from pathlib import Path\nfrom tempfile",
+                "newText": "from pathlib import Path\nfrom shutil import rmtree\nfrom tempfile"
+              },
+              {
+                "oldText": "from ._types import OptBool, OptStrOrPath, StrOrPath",
+                "newText": "from ._tools import handle_remove_readonly\nfrom ._types import OptBool, OptStrOrPath, StrOrPath"
+              },
+              {
+                "oldText": "    git = get_git()\n    git_version = get_git_version()\n    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n    _clone = git[\"clone\", \"--no-checkout\", url, location]",
+                "newText": "    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n    try:\n        _clone_into(url, ref, location)\n    except BaseException:\n        # The caller doesn't own the directory until clone() returns successfully.\n        with suppress(OSError):\n            _remove_clone(location)\n        raise\n    return location\n\n\ndef _remove_clone(location: StrOrPath) -> None:\n    if sys.version_info >= (3, 12):\n        rmtree(location, onexc=handle_remove_readonly)\n    else:\n        rmtree(location, onerror=handle_remove_readonly)\n\n\ndef _clone_into(url: str, ref: str, location: str) -> None:\n    git = get_git()\n    git_version = get_git_version()\n    _clone = git[\"clone\", \"--no-checkout\", url, location]"
+              },
+              {
+                "oldText": "        git(\"submodule\", \"update\", \"--checkout\", \"--init\", \"--recursive\", \"--force\")\n\n    return location",
+                "newText": "        git(\"submodule\", \"update\", \"--checkout\", \"--init\", \"--recursive\", \"--force\")"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_21e9e10650bf49b09cbd0dea5f054735|fc_0b9dae5e3a55b2c5016b1d6859796887d0b7778e29d8a2d89e",
+            "content": "Successfully replaced 4 block(s) in copier/_vcs.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29338,
+        "completion_tokens": 473,
+        "cached_tokens": 28449,
+        "cost_usd": 0.0097959,
+        "extra": {
+          "cache_write_tokens": 886,
+          "reasoning_tokens": 44,
+          "pi_total_tokens": 29811
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "f429882b",
+        "pi_parent_id": "0afc5053",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6857b13c87d096a818712f09b63b",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 16,
+      "timestamp": "2026-12-12T15:29:40.291Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_4667582460804920b8f2ec385ee44d70|fc_0b9dae5e3a55b2c5016b1d6861633087d0a465a7d449d845be",
+          "function_name": "edit",
+          "arguments": {
+            "path": "copier/_template.py",
+            "edits": [
+              {
+                "oldText": "import re\nimport sys\n",
+                "newText": "import re\n"
+              },
+              {
+                "oldText": "from shutil import rmtree\n",
+                "newText": ""
+              },
+              {
+                "oldText": "from ._tools import copier_version, handle_remove_readonly\nfrom ._types import AnyByStrDict, VCSTypes\nfrom ._vcs import clone, get_git, get_latest_tag, get_repo",
+                "newText": "from ._tools import copier_version\nfrom ._types import AnyByStrDict, VCSTypes\nfrom ._vcs import _remove_clone, clone, get_git, get_latest_tag, get_repo"
+              },
+              {
+                "oldText": "        if temp_clone := self._temp_clone():\n            if sys.version_info >= (3, 12):\n                rmtree(\n                    temp_clone,\n                    ignore_errors=False,\n                    onexc=handle_remove_readonly,\n                )\n            else:\n                rmtree(\n                    temp_clone,\n                    ignore_errors=False,\n                    onerror=handle_remove_readonly,\n                )",
+                "newText": "        if temp_clone := self._temp_clone():\n            _remove_clone(temp_clone)"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_4667582460804920b8f2ec385ee44d70|fc_0b9dae5e3a55b2c5016b1d6861633087d0a465a7d449d845be",
+            "content": "Successfully replaced 4 block(s) in copier/_template.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 29835,
+        "completion_tokens": 268,
+        "cached_tokens": 29335,
+        "cost_usd": 0.006862,
+        "extra": {
+          "cache_write_tokens": 497,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 30103
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "39d44585",
+        "pi_parent_id": "9f3fe65a",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6860b48887d08e4f56a4e4f4737f",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 17,
+      "timestamp": "2026-12-12T15:29:47.684Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_a76df5b09caf469db723a2739032b62a|fc_0b9dae5e3a55b2c5016b1d686b893887d0966f7ba6af5c0f2a",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/helpers.py",
+            "offset": 164,
+            "limit": 34
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_a76df5b09caf469db723a2739032b62a|fc_0b9dae5e3a55b2c5016b1d686b893887d0966f7ba6af5c0f2a",
+            "content": "def git_save(\n    dst: StrOrPath = \".\",\n    message: str = \"Test commit\",\n    tag: str | None = None,\n    allow_empty: bool = False,\n) -> None:\n    \"\"\"Save the current repo state in git.\n\n    Args:\n        dst: Path to the repo to save.\n        message: Commit message.\n        tag: Tag to create, optionally.\n        allow_empty: Allow creating a commit with no changes\n    \"\"\"\n    with local.cwd(dst):\n        git(\"init\")\n        git(\"add\", \".\")\n        git(\"commit\", \"-m\", message, *([\"--allow-empty\"] if allow_empty else []))\n        if tag:\n            git(\"tag\", tag)\n\n\ndef git_init(message: str = \"hello world\") -> None:\n    \"\"\"Initialize a Git repository with a first commit.\n\n    Args:\n        message: The first commit message.\n    \"\"\"\n    git(\"init\")\n    git(\"add\", \".\")\n    git(\"commit\", \"-m\", message)",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30126,
+        "completion_tokens": 226,
+        "cached_tokens": 29832,
+        "cost_usd": 0.0059767,
+        "extra": {
+          "cache_write_tokens": 291,
+          "reasoning_tokens": 197,
+          "pi_total_tokens": 30352
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "2e8a7f97",
+        "pi_parent_id": "74fc1a62",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6867712487d0a074102926a13017",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 18,
+      "timestamp": "2026-12-12T15:29:55.105Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_d8cbcf2fed2f4bdb86b4277515793426|fc_0b9dae5e3a55b2c5016b1d6871b92487d0942a1073ff76c5b9",
+          "function_name": "edit",
+          "arguments": {
+            "path": "tests/test_tmpdir.py",
+            "edits": [
+              {
+                "oldText": "from pathlib import Path\n\nimport pytest",
+                "newText": "import os\nimport signal\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nimport pytest\nimport yaml\nfrom plumbum import ProcessExecutionError, local"
+              },
+              {
+                "oldText": "from .helpers import build_file_tree, git",
+                "newText": "from .helpers import COPIER_PATH, build_file_tree, git, git_save"
+              },
+              {
+                "oldText": "    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)\n",
+                "newText": "    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)\n"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_d8cbcf2fed2f4bdb86b4277515793426|fc_0b9dae5e3a55b2c5016b1d6871b92487d0942a1073ff76c5b9",
+            "content": "Found 2 occurrences of edits[2] in tests/test_tmpdir.py. Each oldText must be unique. Please provide more context to make it unique.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30569,
+        "completion_tokens": 306,
+        "cached_tokens": 30123,
+        "cost_usd": 0.0071858,
+        "extra": {
+          "cache_write_tokens": 443,
+          "reasoning_tokens": 139,
+          "pi_total_tokens": 30875
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4da16253",
+        "pi_parent_id": "b759eae4",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d686ed84c87d0ade7e342336c0765",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 19,
+      "timestamp": "2026-12-12T15:30:08.712Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_47a074327bb2433e986ce7ffe81bae0d|fc_0b9dae5e3a55b2c5016b1d687822f087d0b9dd35aafa5c6c26",
+          "function_name": "edit",
+          "arguments": {
+            "path": "tests/test_tmpdir.py",
+            "edits": [
+              {
+                "oldText": "from pathlib import Path\n\nimport pytest",
+                "newText": "import os\nimport signal\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nimport pytest\nimport yaml\nfrom plumbum import ProcessExecutionError, local"
+              },
+              {
+                "oldText": "from .helpers import build_file_tree, git",
+                "newText": "from .helpers import COPIER_ANSWERS_FILE, COPIER_PATH, build_file_tree, git, git_save"
+              },
+              {
+                "oldText": "    run_result = CopierApp.run([\"copier\", \"update\", \"-fq\", str(dst)], exit=False)\n    assert run_result[1] == 0\n    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)",
+                "newText": "    run_result = CopierApp.run([\"copier\", \"update\", \"-fq\", str(dst)], exit=False)\n    assert run_result[1] == 0\n    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)\n\n\ndef test_update_failed_checkout(\n    template_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch\n) -> None:\n    tmp = tmp_path / \"tmp\"\n    tmp.mkdir()\n    monkeypatch.setattr(\"tempfile.tempdir\", str(tmp))\n    dst = tmp_path / \"dst\"\n    run_copy(template_path, dst, vcs_ref=\"v1\", quiet=True, defaults=True)\n    git_save(dst)\n\n    with pytest.raises(ProcessExecutionError, match=\"pathspec 'missing-ref'\"):\n        run_update(dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True)\n\n    empty_dir(tmp)\n\n\n@pytest.mark.skipif(os.name != \"posix\", reason=\"Requires POSIX SIGTERM delivery\")\ndef test_update_sigterm(tmp_path: Path) -> None:\n    src, dst, tmp = (tmp_path / name for name in (\"src\", \"dst\", \"tmp\"))\n    src.mkdir()\n    tmp.mkdir()\n    build_file_tree({src / path: text for path, text in COPIER_ANSWERS_FILE.items()})\n    git_save(src, tag=\"v1\")\n    run_copy(str(src), dst, quiet=True, defaults=True)\n    git_save(dst)\n\n    # Send SIGTERM from a migration so the update is definitely in progress.\n    migration = tmp_path / \"interrupt.py\"\n    build_file_tree(\n        {\n            migration: \"\"\"\\\n                import os\n                import signal\n                from pathlib import Path\n                from tempfile import gettempdir\n\n                assert list(Path(gettempdir()).glob(\"copier._vcs.clone.*\"))\n                os.kill(os.getppid(), signal.SIGTERM)\n                \"\"\",\n            src / \"copier.yml\": yaml.safe_dump(\n                {\"_migrations\": [[sys.executable, str(migration)]]}\n            ),\n        }\n    )\n    git_save(src, tag=\"v2\")\n\n    result = subprocess.run(\n        [*COPIER_PATH, \"update\", \"-fq\", \"--trust\", str(dst)],\n        env={**local.env, \"TMPDIR\": str(tmp)},\n        capture_output=True,\n        check=False,\n        timeout=30,\n    )\n    assert result.returncode == 128 + signal.SIGTERM, result.stderr.decode()\n    empty_dir(tmp)"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_47a074327bb2433e986ce7ffe81bae0d|fc_0b9dae5e3a55b2c5016b1d687822f087d0b9dd35aafa5c6c26",
+            "content": "Could not find edits[2] in tests/test_tmpdir.py. The oldText must match exactly including all whitespace and newlines.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 30917,
+        "completion_tokens": 787,
+        "cached_tokens": 30566,
+        "cost_usd": 0.0118026,
+        "extra": {
+          "cache_write_tokens": 348,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 31704
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "dae70ef2",
+        "pi_parent_id": "df8dc789",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d68777b5c87d08e92ccb26beeaba3",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 20,
+      "timestamp": "2026-12-12T15:30:13.883Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_e8ca3777f8e64cec9153b22404be545c|fc_0b9dae5e3a55b2c5016b1d68859a4c87d0b003557a67f0ef70",
+          "function_name": "read",
+          "arguments": {
+            "path": "tests/test_tmpdir.py",
+            "offset": 62,
+            "limit": 55
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_e8ca3777f8e64cec9153b22404be545c|fc_0b9dae5e3a55b2c5016b1d68859a4c87d0b003557a67f0ef70",
+            "content": "assert not (dst / \"v2\").exists()\n    empty_dir(tmp)\n    # Update\n    run_update(dst, quiet=True, defaults=True, overwrite=True)\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)\n\n\ndef test_cli(\n    template_path: str,\n    tmp_path_factory: pytest.TempPathFactory,\n    monkeypatch: pytest.MonkeyPatch,\n) -> None:\n    tmp, dst = map(tmp_path_factory.mktemp, [\"tmp\", \"dst\"])\n    _git = git[\"-C\", dst]\n    # Mock tmp dir to assert it ends up clean\n    monkeypatch.setattr(\"tempfile.tempdir\", str(tmp))\n    # Copy\n    run_result = CopierApp.run(\n        [\n            \"copier\",\n            \"copy\",\n            \"-fqrv1\",\n            template_path,\n            str(dst),\n        ],\n        exit=False,\n    )\n    assert run_result[1] == 0\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert not (dst / \"v2\").exists()\n    empty_dir(tmp)\n    _git(\"init\")\n    _git(\"add\", \"-A\")\n    _git(\"commit\", \"-m\", \"Initial commit\")\n    # Recopy\n    run_result = CopierApp.run([\"copier\", \"recopy\", \"-fqrv1\", str(dst)], exit=False)\n    assert run_result[1] == 0\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert not (dst / \"v2\").exists()\n    empty_dir(tmp)\n    # Update\n    run_result = CopierApp.run([\"copier\", \"update\", \"-fq\", str(dst)], exit=False)\n    assert run_result[1] == 0\n    assert (dst / \"fav.txt\").read_text() == \"Copier\"\n    assert (dst / \"v2\").read_text() == \"true\"\n    empty_dir(tmp)",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 31741,
+        "completion_tokens": 29,
+        "cached_tokens": 30914,
+        "cost_usd": 0.0054474,
+        "extra": {
+          "cache_write_tokens": 824,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 31770
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "ca481a79",
+        "pi_parent_id": "c134c198",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6884845087d0a8ebbf3a7a7db2e4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 21,
+      "timestamp": "2026-12-12T15:30:26.837Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_c67d782a2420413ea441ba124ae087ba|fc_0b9dae5e3a55b2c5016b1d688c844c87d0ad4ef491982867c4",
+          "function_name": "edit",
+          "arguments": {
+            "path": "tests/test_tmpdir.py",
+            "edits": [
+              {
+                "oldText": "from pathlib import Path\n\nimport pytest",
+                "newText": "import os\nimport signal\nimport subprocess\nimport sys\nfrom pathlib import Path\n\nimport pytest\nimport yaml\nfrom plumbum import ProcessExecutionError, local"
+              },
+              {
+                "oldText": "from .helpers import build_file_tree, git",
+                "newText": "from .helpers import COPIER_ANSWERS_FILE, COPIER_PATH, build_file_tree, git, git_save"
+              },
+              {
+                "oldText": "def test_cli(",
+                "newText": "def test_update_failed_checkout(\n    template_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch\n) -> None:\n    tmp = tmp_path / \"tmp\"\n    tmp.mkdir()\n    monkeypatch.setattr(\"tempfile.tempdir\", str(tmp))\n    dst = tmp_path / \"dst\"\n    run_copy(template_path, dst, vcs_ref=\"v1\", quiet=True, defaults=True)\n    git_save(dst)\n\n    with pytest.raises(ProcessExecutionError, match=\"pathspec 'missing-ref'\"):\n        run_update(dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True)\n\n    empty_dir(tmp)\n\n\n@pytest.mark.skipif(os.name != \"posix\", reason=\"Requires POSIX SIGTERM delivery\")\ndef test_update_sigterm(tmp_path: Path) -> None:\n    src, dst, tmp = (tmp_path / name for name in (\"src\", \"dst\", \"tmp\"))\n    tmp.mkdir()\n    build_file_tree({src / path: text for path, text in COPIER_ANSWERS_FILE.items()})\n    git_save(src, tag=\"v1\")\n    run_copy(str(src), dst, quiet=True, defaults=True)\n    git_save(dst)\n\n    # Send SIGTERM from a migration so the update is definitely in progress.\n    migration = tmp_path / \"interrupt.py\"\n    build_file_tree(\n        {\n            migration: \"\"\"\\\n                import os\n                import signal\n                from pathlib import Path\n                from tempfile import gettempdir\n\n                assert list(Path(gettempdir()).glob(\"copier._vcs.clone.*\"))\n                os.kill(os.getppid(), signal.SIGTERM)\n                \"\"\",\n            src / \"copier.yml\": yaml.safe_dump(\n                {\"_migrations\": [[sys.executable, str(migration)]]}\n            ),\n        }\n    )\n    git_save(src, tag=\"v2\")\n\n    result = subprocess.run(\n        [*COPIER_PATH, \"update\", \"-fq\", \"--trust\", str(dst)],\n        env={**local.env, \"TMPDIR\": str(tmp)},\n        capture_output=True,\n        check=False,\n        timeout=30,\n    )\n    assert result.returncode == 128 + signal.SIGTERM, result.stderr.decode()\n    empty_dir(tmp)\n\n\ndef test_cli("
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_c67d782a2420413ea441ba124ae087ba|fc_0b9dae5e3a55b2c5016b1d688c844c87d0ad4ef491982867c4",
+            "content": "Successfully replaced 3 block(s) in tests/test_tmpdir.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 32211,
+        "completion_tokens": 807,
+        "cached_tokens": 31738,
+        "cost_usd": 0.012424800000000003,
+        "extra": {
+          "cache_write_tokens": 470,
+          "reasoning_tokens": 136,
+          "pi_total_tokens": 33018
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "866ca54e",
+        "pi_parent_id": "6a6f6813",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6889525087d0aa0b12499560071c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 22,
+      "timestamp": "2026-12-12T15:30:31.814Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_db52281575da42fe9d7cca8a1da1e449|fc_0b9dae5e3a55b2c5016b1d6897875087d0ae01e6ab98f868d2",
+          "function_name": "bash",
+          "arguments": {
+            "command": "uv sync --python $(command -v python)",
+            "timeout": 60
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_db52281575da42fe9d7cca8a1da1e449|fc_0b9dae5e3a55b2c5016b1d6897875087d0ae01e6ab98f868d2",
+            "content": "Resolved 97 packages in 2ms\nDownloading virtualenv (5.6MiB)\nDownloading ruff (10.8MiB)\nDownloading mypy (14.1MiB)\nDownloading rumdl (5.3MiB)\nDownloading taplo (4.3MiB)\n\n\nCommand timed out after 60 seconds",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33042,
+        "completion_tokens": 31,
+        "cached_tokens": 32208,
+        "cost_usd": 0.0056143,
+        "extra": {
+          "cache_write_tokens": 831,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 33073
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "46d478e9",
+        "pi_parent_id": "bcbda111",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6896a45087d08faa5c543ed50cf4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 23,
+      "timestamp": "2026-12-12T15:31:37.189Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_69f048f1b18b49fa9c16e1868a65b3f2|fc_0b9dae5e3a55b2c5016b1d68d8bbe887d08213d80ab1a6d825",
+          "function_name": "bash",
+          "arguments": {
+            "command": "uv pip install --python .venv/bin/python pytest pytest-gitconfig pytest-xdist coverage pexpect inline-snapshot ruff",
+            "timeout": 45
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_69f048f1b18b49fa9c16e1868a65b3f2|fc_0b9dae5e3a55b2c5016b1d68d8bbe887d08213d80ab1a6d825",
+            "content": "Resolved 19 packages in 9.66s\nDownloading ruff (10.2MiB)\n Downloading ruff\nPrepared 9 packages in 20.74s\nInstalled 16 packages in 37ms\n + asttokens==3.0.2\n + coverage==7.18.0\n + execnet==2.1.2\n + executing==2.3.0\n + iniconfig==2.3.1\n + inline-snapshot==0.37.1\n + markdown-it-py==4.3.0\n + mdurl==0.1.2\n + pexpect==4.9.0\n + pluggy==1.7.0\n + ptyprocess==0.7.0\n + pytest==9.2.0\n + pytest-gitconfig==0.9.0\n + pytest-xdist==3.9.0\n + rich==15.0.0\n + ruff==0.17.7",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33150,
+        "completion_tokens": 47,
+        "cached_tokens": 33039,
+        "cost_usd": 0.0040499,
+        "extra": {
+          "cache_write_tokens": 108,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 33197
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c9ff1b62",
+        "pi_parent_id": "e95fa955",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d68d805a487d0a12c5ca5d4e8a9f2",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 24,
+      "timestamp": "2026-12-12T15:32:14.624Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_9ba4bd10f86e4f7486a0f0d61aa71740|fc_0b9dae5e3a55b2c5016b1d68fce96487d09b0c9c8f75a88bf7",
+          "function_name": "bash",
+          "arguments": {
+            "command": ".venv/bin/pytest -n 0 tests/test_tmpdir.py tests/test_interrupts.py tests/test_cleanup.py tests/test_cli.py tests/test_vcs.py -m 'not impure'",
+            "timeout": 60
+          }
+        },
+        {
+          "tool_call_id": "call_dd435832fc904781b05ad1c271b7e8e5|fc_0b9dae5e3a55b2c5016b1d68fe6f4087d09d21e34cb66de6b5",
+          "function_name": "bash",
+          "arguments": {
+            "command": ".venv/bin/ruff check copier/_cli.py copier/_template.py copier/_vcs.py tests/test_tmpdir.py; .venv/bin/ruff format --check copier/_cli.py copier/_template.py copier/_vcs.py tests/test_tmpdir.py; git diff --check; git status --short",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_9ba4bd10f86e4f7486a0f0d61aa71740|fc_0b9dae5e3a55b2c5016b1d68fce96487d09b0c9c8f75a88bf7",
+            "content": "============================= test session starts ==============================\nplatform linux -- Python 3.12.4, pytest-9.2.0, pluggy-1.7.0\nrootdir: /testbed\nconfigfile: pyproject.toml\nplugins: xdist-3.9.0, gitconfig-0.9.0, inline-snapshot-0.37.1\ncollected 67 items / 6 deselected / 61 selected\n\ntests/test_tmpdir.py ....                                                [  6%]\ntests/test_interrupts.py ...                                             [ 11%]\ntests/test_cleanup.py ....                                               [ 18%]\ntests/test_cli.py .........................................              [ 85%]\ntests/test_vcs.py .........                                              [100%]\n\n=============================== warnings summary ===============================\n.venv/lib/python3.12/site-packages/_pytest/python.py:144\n  /testbed/.venv/lib/python3.12/site-packages/_pytest/python.py:144: PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.\n  Test: tests/test_cli.py::test_good_cli_run_dot_config, argvalues type: map\n  Please convert to a list or tuple.\n  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators\n    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================= 61 passed, 6 deselected, 1 warning in 21.77s =================",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_dd435832fc904781b05ad1c271b7e8e5|fc_0b9dae5e3a55b2c5016b1d68fe6f4087d09d21e34cb66de6b5",
+            "content": "TRY004 Prefer `TypeError` exception for invalid type\n  --> copier/_template.py:87:13\n   |\n85 |     def _include(loader: yaml.Loader, node: yaml.Node) -> Any:\n86 |         if not isinstance(node, yaml.ScalarNode):\n87 |             raise ValueError(f\"Unsupported YAML node: {node!r}\")\n   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n88 |         include_file = str(loader.construct_scalar(node))\n89 |         if PurePosixPath(include_file).is_absolute():\n   |\n\nFURB167 [*] Use of regular expression alias `re.I`\n   --> copier/_template.py:250:63\n    |\n248 |             p\n249 |             for p in self.local_abspath.glob(\"copier.*\")\n250 |             if p.is_file() and re.match(r\"\\.ya?ml\", p.suffix, re.I)\n    |                                                               ^^^^\n251 |         ]\n252 |         if len(conf_paths) > 1:\n    |\nhelp: Replace with `re.IGNORECASE`\n    |\n249 |             for p in self.local_abspath.glob(\"copier.*\")\n    -             if p.is_file() and re.match(r\"\\.ya?ml\", p.suffix, re.I)\n250 +             if p.is_file() and re.match(r\"\\.ya?ml\", p.suffix, re.IGNORECASE)\n251 |         ]\n    |\n\nSIM117 Use a single `with` statement with multiple contexts instead of nested `with` statements\n   --> copier/_vcs.py:97:5\n    |\n 95 |       with suppress(OSError):\n 96 |           path = path.resolve()\n 97 | /     with TemporaryDirectory(prefix=f\"{__name__}.is_git_bundle.\") as dirname:\n 98 | |         with local.cwd(dirname):\n    | |________________________________^\n 99 |               get_git()(\"init\")\n100 |               return bool(get_git()[\"bundle\", \"verify\", path] & TF)\n    |\nhelp: Combine `with` statements\n\nFLY002 Consider `f\"{url}{GIT_POSTFIX}\"` instead of string join\n   --> copier/_vcs.py:126:20\n    |\n124 |             return url[4:]\n125 |         if url.startswith(\"https://\") and not url.endswith(GIT_POSTFIX):\n126 |             return \"\".join((url, GIT_POSTFIX))\n    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n127 |         return url\n    |\nhelp: Replace with `f\"{url}{GIT_POSTFIX}\"`\n    |\n125 |         if url.startswith(\"https://\") and not url.endswith(GIT_POSTFIX):\n    -             return \"\".join((url, GIT_POSTFIX))\n126 +             return f\"{url}{GIT_POSTFIX}\"\n127 |         return url\n    |\nnote: This is an unsafe fix and may change runtime behavior\n\nFound 4 errors.\n[*] 1 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).\nunformatted: File would be reformatted\n  --> tests/test_tmpdir.py:88:20\n   |\n87 |     with pytest.raises(ProcessExecutionError, match=\"pathspec 'missing-ref'\"):\n   -         run_update(dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True)\n88 +         run_update(\n89 +             dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True\n90 +         )\n91 |\n   |\n\n1 file would be reformatted, 3 files already formatted\n M copier/_cli.py\n M copier/_template.py\n M copier/_vcs.py\n M tests/test_tmpdir.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 33418,
+        "completion_tokens": 157,
+        "cached_tokens": 33147,
+        "cost_usd": 0.0055607,
+        "extra": {
+          "cache_write_tokens": 268,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 33575
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "479e1460",
+        "pi_parent_id": "432c0c49",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d68fb945087d09421ac7ab2f316f5",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 25,
+      "timestamp": "2026-12-12T15:32:51.354Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "d821df9f",
+        "pi_parent_id": "27d09bde",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 26,
+      "timestamp": "2026-12-12T15:33:03.888Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b58bca60",
+        "pi_parent_id": "7d63bfe9",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    },
+    {
+      "step_id": 27,
+      "timestamp": "2026-12-12T15:33:31.481Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_f79bafd90c2f40afa6d1f3ce7f9b32a2|fc_0b9dae5e3a55b2c5016b1d694aa65087d085f68e449e81c9df",
+          "function_name": "edit",
+          "arguments": {
+            "path": "tests/test_tmpdir.py",
+            "edits": [
+              {
+                "oldText": "    with pytest.raises(ProcessExecutionError, match=\"pathspec 'missing-ref'\"):\n        run_update(dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True)\n\n    empty_dir(tmp)",
+                "newText": "    with pytest.raises(ProcessExecutionError) as exc_info:\n        run_update(\n            dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True\n        )\n\n    assert exc_info.value.argv[-3:] == [\"checkout\", \"-f\", \"missing-ref\"]\n    empty_dir(tmp)"
+              }
+            ]
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_f79bafd90c2f40afa6d1f3ce7f9b32a2|fc_0b9dae5e3a55b2c5016b1d694aa65087d085f68e449e81c9df",
+            "content": "Successfully replaced 1 block(s) in tests/test_tmpdir.py.",
+            "extra": {
+              "tool_name": "edit",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 34702,
+        "completion_tokens": 605,
+        "cached_tokens": 33415,
+        "cost_usd": 0.0126075,
+        "extra": {
+          "cache_write_tokens": 1284,
+          "reasoning_tokens": 453,
+          "pi_total_tokens": 35307
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3d327800",
+        "pi_parent_id": "52186ab6",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d6943560c87d0ac387a5406f5a49a",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 28,
+      "timestamp": "2026-12-12T15:33:38.076Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_9b40c8bec0f24e98bd915a4d62db3a8b|fc_0b9dae5e3a55b2c5016b1d6950921087d08b00c6b2fe5c77ae",
+          "function_name": "bash",
+          "arguments": {
+            "command": ".venv/bin/pytest -n 4 -m 'not impure'",
+            "timeout": 120
+          }
+        },
+        {
+          "tool_call_id": "call_ede115a075a44bfea62d71ad4643ed51|fc_0b9dae5e3a55b2c5016b1d6951f51c87d0ae0e7ebd2b098c4a",
+          "function_name": "bash",
+          "arguments": {
+            "command": "uvx ruff@0.15.12 check copier/_cli.py copier/_template.py copier/_vcs.py tests/test_tmpdir.py && uvx ruff@0.15.12 format --check copier/_cli.py copier/_template.py copier/_vcs.py tests/test_tmpdir.py; git diff --check; git diff --stat",
+            "timeout": 45
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_9b40c8bec0f24e98bd915a4d62db3a8b|fc_0b9dae5e3a55b2c5016b1d6950921087d08b00c6b2fe5c77ae",
+            "content": "============================= test session starts ==============================\nplatform linux -- Python 3.12.4, pytest-9.2.0, pluggy-1.7.0\nrootdir: /testbed\nconfigfile: pyproject.toml\nplugins: xdist-3.9.0, gitconfig-0.9.0, inline-snapshot-0.37.1\ncreated: 4/4 workers\n4 workers [1063 items]\n\n.............................................................x.......... [  6%]\n........................................................................ [ 13%]\n....s................................................................... [ 20%]\n........................................................................ [ 27%]\n........................\n\nCommand timed out after 120 seconds",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": true
+            }
+          },
+          {
+            "source_call_id": "call_ede115a075a44bfea62d71ad4643ed51|fc_0b9dae5e3a55b2c5016b1d6951f51c87d0ae0e7ebd2b098c4a",
+            "content": "Downloading ruff (10.8MiB)\n Downloading ruff\nInstalled 1 package in 3ms\nAll checks passed!\n4 files already formatted\n copier/_cli.py       | 31 ++++++++++++++++++++++--\n copier/_template.py  | 19 +++------------\n copier/_vcs.py       | 24 ++++++++++++++++---\n tests/test_tmpdir.py | 67 +++++++++++++++++++++++++++++++++++++++++++++++++++-\n 4 files changed, 119 insertions(+), 22 deletions(-)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 35331,
+        "completion_tokens": 142,
+        "cached_tokens": 34699,
+        "cost_usd": 0.0064684,
+        "extra": {
+          "cache_write_tokens": 629,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 35473
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "345ef9de",
+        "pi_parent_id": "1679f598",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d694fdd0887d08e345daeb045dbe4",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 29,
+      "timestamp": "2026-12-12T15:35:46.387Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "call_50348095351a4ca28b34aaa2adf94021|fc_0b9dae5e3a55b2c5016b1d69d1b27087d0a2b6fbd8a11bce08",
+          "function_name": "bash",
+          "arguments": {
+            "command": ".venv/bin/pytest -n 0 tests/test_tmpdir.py tests/test_interrupts.py tests/test_cleanup.py tests/test_cli.py tests/test_vcs.py -m 'not impure'",
+            "timeout": 50
+          }
+        },
+        {
+          "tool_call_id": "call_e8cd0bdb6685488496a24667487b643c|fc_0b9dae5e3a55b2c5016b1d69d22f1087d0ab398bea6132ecb5",
+          "function_name": "bash",
+          "arguments": {
+            "command": "git diff; git status --short",
+            "timeout": 10
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call_50348095351a4ca28b34aaa2adf94021|fc_0b9dae5e3a55b2c5016b1d69d1b27087d0a2b6fbd8a11bce08",
+            "content": "============================= test session starts ==============================\nplatform linux -- Python 3.12.4, pytest-9.2.0, pluggy-1.7.0\nrootdir: /testbed\nconfigfile: pyproject.toml\nplugins: xdist-3.9.0, gitconfig-0.9.0, inline-snapshot-0.37.1\ncollected 67 items / 6 deselected / 61 selected\n\ntests/test_tmpdir.py ....                                                [  6%]\ntests/test_interrupts.py ...                                             [ 11%]\ntests/test_cleanup.py ....                                               [ 18%]\ntests/test_cli.py .........................................              [ 85%]\ntests/test_vcs.py .........                                              [100%]\n\n=============================== warnings summary ===============================\n.venv/lib/python3.12/site-packages/_pytest/python.py:144\n  /testbed/.venv/lib/python3.12/site-packages/_pytest/python.py:144: PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.\n  Test: tests/test_cli.py::test_good_cli_run_dot_config, argvalues type: map\n  Please convert to a list or tuple.\n  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators\n    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================= 61 passed, 6 deselected, 1 warning in 20.80s =================",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          },
+          {
+            "source_call_id": "call_e8cd0bdb6685488496a24667487b643c|fc_0b9dae5e3a55b2c5016b1d69d22f1087d0ab398bea6132ecb5",
+            "content": "diff --git a/copier/_cli.py b/copier/_cli.py\nindex 3d5f65a..f7df5a7 100644\n--- a/copier/_cli.py\n+++ b/copier/_cli.py\n@@ -58,11 +58,16 @@ copier --help-all\n \"\"\"\n \n import json\n+import signal\n import sys\n-from collections.abc import Callable, Iterable\n+from collections.abc import Callable, Iterable, Iterator\n+from contextlib import contextmanager\n from os import PathLike\n from pathlib import Path\n from textwrap import dedent\n+from threading import current_thread, main_thread\n+from types import FrameType\n+from typing import NoReturn\n \n import yaml\n from plumbum import cli, colors\n@@ -73,11 +78,33 @@ from ._types import AnyByStrDict, VcsRef\n from .errors import UnsafeTemplateError, UserMessageError\n \n \n+def _exit_on_sigterm(signum: int, _frame: FrameType | None) -> NoReturn:\n+    # Unwind the stack so active workers can clean up their temporary files.\n+    raise SystemExit(128 + signum)\n+\n+\n+@contextmanager\n+def _handle_sigterm() -> Iterator[None]:\n+    # Don't override signal handling set by callers embedding the CLI.\n+    if (\n+        current_thread() is not main_thread()\n+        or signal.getsignal(signal.SIGTERM) != signal.SIG_DFL\n+    ):\n+        yield\n+        return\n+    previous = signal.signal(signal.SIGTERM, _exit_on_sigterm)\n+    try:\n+        yield\n+    finally:\n+        signal.signal(signal.SIGTERM, previous)\n+\n+\n def _handle_exceptions(method: Callable[[], int | None]) -> int:\n     \"\"\"Handle exceptions while running a method.\"\"\"\n     try:\n         try:\n-            exit_code = method()\n+            with _handle_sigterm():\n+                exit_code = method()\n             if exit_code is not None:\n                 return exit_code\n         except KeyboardInterrupt:\ndiff --git a/copier/_template.py b/copier/_template.py\nindex 3dbd614..0ad8269 100644\n--- a/copier/_template.py\n+++ b/copier/_template.py\n@@ -3,14 +3,12 @@\n from __future__ import annotations\n \n import re\n-import sys\n from collections import ChainMap, defaultdict\n from collections.abc import Mapping, Sequence\n from contextlib import suppress\n from dataclasses import field\n from functools import cached_property\n from pathlib import Path, PurePosixPath\n-from shutil import rmtree\n from typing import Any, Literal\n from warnings import warn\n \n@@ -23,9 +21,9 @@ from plumbum.commands.processes import ProcessExecutionError\n from plumbum.machines import local\n from pydantic.dataclasses import dataclass\n \n-from ._tools import copier_version, handle_remove_readonly\n+from ._tools import copier_version\n from ._types import AnyByStrDict, VCSTypes\n-from ._vcs import clone, get_git, get_latest_tag, get_repo\n+from ._vcs import _remove_clone, clone, get_git, get_latest_tag, get_repo\n from .errors import (\n     InvalidConfigFileError,\n     MultipleConfigFilesError,\n@@ -223,18 +221,7 @@ class Template:\n \n     def _cleanup(self) -> None:\n         if temp_clone := self._temp_clone():\n-            if sys.version_info >= (3, 12):\n-                rmtree(\n-                    temp_clone,\n-                    ignore_errors=False,\n-                    onexc=handle_remove_readonly,\n-                )\n-            else:\n-                rmtree(\n-                    temp_clone,\n-                    ignore_errors=False,\n-                    onerror=handle_remove_readonly,\n-                )\n+            _remove_clone(temp_clone)\n \n     def _temp_clone(self) -> Path | None:\n         \"\"\"Get the path to the temporary clone of the template.\ndiff --git a/copier/_vcs.py b/copier/_vcs.py\nindex 418c0df..e7403f0 100644\n--- a/copier/_vcs.py\n+++ b/copier/_vcs.py\n@@ -6,6 +6,7 @@ import re\n import sys\n from contextlib import suppress\n from pathlib import Path\n+from shutil import rmtree\n from tempfile import TemporaryDirectory, mkdtemp\n from warnings import warn\n \n@@ -14,6 +15,7 @@ from packaging.version import InvalidVersion, Version\n from plumbum import TF, ProcessExecutionError, colors, local\n from plumbum.machines import LocalCommand\n \n+from ._tools import handle_remove_readonly\n from ._types import OptBool, OptStrOrPath, StrOrPath\n from .errors import DirtyLocalWarning, ShallowCloneWarning\n \n@@ -188,9 +190,27 @@ def clone(url: str, ref: str = \"HEAD\") -> str:\n         ref:\n             Reference to checkout. For Git repos, defaults to `HEAD`.\n     \"\"\"\n+    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n+    try:\n+        _clone_into(url, ref, location)\n+    except BaseException:\n+        # The caller doesn't own the directory until clone() returns successfully.\n+        with suppress(OSError):\n+            _remove_clone(location)\n+        raise\n+    return location\n+\n+\n+def _remove_clone(location: StrOrPath) -> None:\n+    if sys.version_info >= (3, 12):\n+        rmtree(location, onexc=handle_remove_readonly)\n+    else:\n+        rmtree(location, onerror=handle_remove_readonly)\n+\n+\n+def _clone_into(url: str, ref: str, location: str) -> None:\n     git = get_git()\n     git_version = get_git_version()\n-    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n     _clone = git[\"clone\", \"--no-checkout\", url, location]\n     # Faster clones if possible\n     if git_version >= Version(\"2.27\"):\n@@ -237,8 +257,6 @@ def clone(url: str, ref: str = \"HEAD\") -> str:\n         git(\"-c\", \"core.fsmonitor=false\", \"checkout\", \"-f\", ref)\n         git(\"submodule\", \"update\", \"--checkout\", \"--init\", \"--recursive\", \"--force\")\n \n-    return location\n-\n \n def valid_version(version_: str) -> bool:\n     \"\"\"Tell if a string is a valid [PEP 440][] version specifier.\ndiff --git a/tests/test_tmpdir.py b/tests/test_tmpdir.py\nindex 6494a24..a0db527 100644\n--- a/tests/test_tmpdir.py\n+++ b/tests/test_tmpdir.py\n@@ -1,11 +1,17 @@\n+import os\n+import signal\n+import subprocess\n+import sys\n from pathlib import Path\n \n import pytest\n+import yaml\n+from plumbum import ProcessExecutionError, local\n \n from copier._cli import CopierApp\n from copier._main import run_copy, run_recopy, run_update\n \n-from .helpers import build_file_tree, git\n+from .helpers import COPIER_ANSWERS_FILE, COPIER_PATH, build_file_tree, git, git_save\n \n \n @pytest.fixture(scope=\"module\")\n@@ -68,6 +74,65 @@ def test_api(\n     empty_dir(tmp)\n \n \n+def test_update_failed_checkout(\n+    template_path: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch\n+) -> None:\n+    tmp = tmp_path / \"tmp\"\n+    tmp.mkdir()\n+    monkeypatch.setattr(\"tempfile.tempdir\", str(tmp))\n+    dst = tmp_path / \"dst\"\n+    run_copy(template_path, dst, vcs_ref=\"v1\", quiet=True, defaults=True)\n+    git_save(dst)\n+\n+    with pytest.raises(ProcessExecutionError) as exc_info:\n+        run_update(\n+            dst, vcs_ref=\"missing-ref\", quiet=True, defaults=True, overwrite=True\n+        )\n+\n+    assert exc_info.value.argv[-3:] == [\"checkout\", \"-f\", \"missing-ref\"]\n+    empty_dir(tmp)\n+\n+\n+@pytest.mark.skipif(os.name != \"posix\", reason=\"Requires POSIX SIGTERM delivery\")\n+def test_update_sigterm(tmp_path: Path) -> None:\n+    src, dst, tmp = (tmp_path / name for name in (\"src\", \"dst\", \"tmp\"))\n+    tmp.mkdir()\n+    build_file_tree({src / path: text for path, text in COPIER_ANSWERS_FILE.items()})\n+    git_save(src, tag=\"v1\")\n+    run_copy(str(src), dst, quiet=True, defaults=True)\n+    git_save(dst)\n+\n+    # Send SIGTERM from a migration so the update is definitely in progress.\n+    migration = tmp_path / \"interrupt.py\"\n+    build_file_tree(\n+        {\n+            migration: \"\"\"\\\n+                import os\n+                import signal\n+                from pathlib import Path\n+                from tempfile import gettempdir\n+\n+                assert list(Path(gettempdir()).glob(\"copier._vcs.clone.*\"))\n+                os.kill(os.getppid(), signal.SIGTERM)\n+                \"\"\",\n+            src / \"copier.yml\": yaml.safe_dump(\n+                {\"_migrations\": [[sys.executable, str(migration)]]}\n+            ),\n+        }\n+    )\n+    git_save(src, tag=\"v2\")\n+\n+    result = subprocess.run(\n+        [*COPIER_PATH, \"update\", \"-fq\", \"--trust\", str(dst)],\n+        env={**local.env, \"TMPDIR\": str(tmp)},\n+        capture_output=True,\n+        check=False,\n+        timeout=30,\n+    )\n+    assert result.returncode == 128 + signal.SIGTERM, result.stderr.decode()\n+    empty_dir(tmp)\n+\n+\n def test_cli(\n     template_path: str,\n     tmp_path_factory: pytest.TempPathFactory,\n M copier/_cli.py\n M copier/_template.py\n M copier/_vcs.py\n M tests/test_tmpdir.py",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 35734,
+        "completion_tokens": 130,
+        "cached_tokens": 35328,
+        "cost_usd": 0.0058463000000000005,
+        "extra": {
+          "cache_write_tokens": 403,
+          "reasoning_tokens": 27,
+          "pi_total_tokens": 35864
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "4ce6a2ae",
+        "pi_parent_id": "a90e25c5",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d69d025e487d0b3371369587f379c",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "completed"
+      }
+    },
+    {
+      "step_id": 30,
+      "timestamp": "2026-12-12T15:36:16.558Z",
+      "source": "agent",
+      "model_name": "openai/gpt-6.2-sol",
+      "message": "Fixed two cases that left temporary clones behind: a failed Git clone or checkout now removes its partial directory, and `copier update` now runs its normal cleanup when it receives `SIGTERM` (the default signal sent by `kill`).\n\nBoth cases have regression tests. All 61 focused tests passed; the broader suite did not finish before the test timeout.\n\n`SIGKILL` (`kill -9`) still cannot trigger cleanup. If your CI can force-kill jobs, give each job its own `TMPDIR` so the runner can remove it afterward without coordinating with parallel jobs.",
+      "metrics": {
+        "prompt_tokens": 38399,
+        "completion_tokens": 236,
+        "cached_tokens": 35731,
+        "cost_usd": 0.012601600000000001,
+        "extra": {
+          "cache_write_tokens": 2665,
+          "reasoning_tokens": 111,
+          "pi_total_tokens": 38635
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "88adfb2e",
+        "pi_parent_id": "2f113d6d",
+        "provider": "openai",
+        "api": "openai-responses",
+        "response_id": "resp_0b9dae5e3a55b2c5016b1d69ed19f087d08c316b4624bfb094",
+        "response_model": null,
+        "stop_reason": "stop",
+        "raw_stop_reason": "completed"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 669739,
+    "total_completion_tokens": 7668,
+    "total_cached_tokens": 631262,
+    "total_cost_usd": 0.23595819999999998,
+    "total_steps": 30,
+    "extra": {
+      "cache_write_tokens": 38396,
+      "reasoning_tokens": 2750,
+      "pi_total_tokens": 677407
+    }
+  }
+}
