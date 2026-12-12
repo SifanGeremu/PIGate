@@ -8,7 +8,7 @@ An engine implements `suggest(session) -> {model, effort, confidence}` and nothi
 
 ## Request path
 
-Harbor runs Pi 1.9.1 with the plugin. At `turn_start` the plugin builds the session, `engine.suggest()` advises, `decide()` returns stay, switch or failover, `pi.setModel` applies it before Pi binds the call, and one JSONL decision record goes to `traces/<task>.jsonl`. Keys live only in `.env`. After the call, `message_end` stores the reported usage on that record; `agent_end` writes the receipt. Provider errors (413, 429, 503) are retried or moved to the other Nemotron route (`action: failover`, not a switch). The full event diagram is in `docs/DESIGN-DETAIL.md`.
+Harbor runs Pi 1.9.1 with the plugin. At `turn_start` the plugin builds the session, `engine.suggest()` advises, `decide()` returns stay, switch or failover, `pi.setModel` applies it before Pi binds the call, and one JSONL decision record goes to `traces/<task>.jsonl`. Keys live only in `.env`. After the call, `message_end` stores the reported usage on that record; `agent_end` writes the receipt. Provider errors (413, 429, 503) are retried or moved to the other Nemotron route (`action: failover`, not a switch).
 
 ## Levels of routing, and what each gets
 
@@ -17,7 +17,7 @@ Harbor runs Pi 1.9.1 with the plugin. At `turn_start` the plugin builds the sess
 
 ## Switch cost
 
-From `core/cost.ts`: prefix tokens at the cache-read price if warm, at the input price if cold, switching or compacted; plus a cache-write premium if cold; plus new tokens at input; plus 512 output tokens. A switch is always cold. Each decision record stores both estimates and the prefix size; the reported tokens are added after the call. Prices (`plugin/src/prices.ts`, checked 12 Dec 2026) are in `docs/DESIGN-DETAIL.md`. Spend on Nemotron is $0; for OpenAI it is reported tokens at list price (computed, not invoiced).
+From `core/cost.ts`: prefix tokens at the cache-read price if warm, at the input price if cold, switching or compacted; plus a cache-write premium if cold; plus new tokens at input; plus 512 output tokens. A switch is always cold. Post-run (not used in held-out results): a warm cache also turns cold after an idle gap longer than the provider's cache lifetime (`CACHE_LIFETIME_MS`, OpenAI 30 minutes, "to confirm"; the held-out traces used a warm/cold flag only). Each record stores both estimates; the reported tokens are added after the call. Prices (`plugin/src/prices.ts`, checked 12 Dec 2026) are in `docs/DESIGN-DETAIL.md`. Spend on Nemotron is $0; for OpenAI it is reported tokens at list price (computed, not invoiced).
 
 ## What a switch loses
 
@@ -29,15 +29,15 @@ Compaction is treated as a cache reset: `decide()` forces cold when `compacted` 
 
 ## When a model change applies
 
-A `setModel` in `turn_start` applies to the call that follows. Test result: in hermes record 9 (Nemotron to `gpt-6.2-sol`) the reported usage is OpenAI's, and `evidence/smoke-openai/` shows the same. Earlier smokes are in `docs/DESIGN-DETAIL.md`.
+A `setModel` in `turn_start` applies to the call that follows. Test result: hermes record 9 (Nemotron to `gpt-6.2-sol`) reports OpenAI usage; so does `evidence/smoke-openai/`.
 
 ## Where a floor can be missed
 
-Floors apply to the engine's answer (`applyFloors`, step 7 of `decideCore()`; order in `docs/RULE_MAP.md`). Two things sit outside it: `switch-back-on-error` runs at step 4, **before** the engine and `applyFloors`; `guardSwitch()` runs **after** floors and turns a switch into a stay. A review, plan, `auth/` or `payments/` call can therefore run on the lower model when (1) the first call after a step up failed and the plugin goes back; (2) the higher model failed its first call earlier, so `no-switch-target-failing`; (3) tool calls are in the history and the higher provider is in `tool_history_block_providers` (only `google` under v5, not OpenAI); (4) it is call 1, where the task text is not read yet (`taskTextChars` 0). A and B skip floors on purpose. In `traces/` (157 records) `grep -c '"floor_applied":true'` is 0 on all five files, `grep -c 'switch-back-on-error\|no-switch-tool-history\|no-switch-target-failing'` is 0, and no record has an `auth/` or `payments/` path or a review/plan turn. No held-out call tested a floor. Post-run, not used in held-out results: see `KNOWN_GAPS.md`.
+Floors apply to the engine's answer (`applyFloors`, step 7 of `decideCore()`; order in `docs/RULE_MAP.md`). Two things sit outside it: `switch-back-on-error` runs at step 4, **before** the engine and `applyFloors`; `guardSwitch()` runs **after** floors and turns a switch into a stay. A review, plan, `auth/` or `payments/` call can therefore run on the lower model when (1) the first call after a step up failed and the plugin goes back; (2) the higher model failed its first call earlier, so `no-switch-target-failing`; (3) tool calls are in the history and the higher provider is in `tool_history_block_providers` (only `google` under v5, not OpenAI); (4) it is call 1, where the task text is not read yet (`taskTextChars` 0). A and B skip floors on purpose. In `traces/` (157 records) `grep -c '"floor_applied":true'` is 0 on all five files, `grep -c 'switch-back-on-error\|no-switch-tool-history\|no-switch-target-failing'` is 0, and no record has an `auth/` or `payments/` path or a review/plan turn. No held-out call tested a floor. Post-run, not used in held-out results: these cases now write `floor_missed: true` to the trace (the call is marked, not moved); `agent_before_settle` now writes its own trace record.
 
 ## Context edits outside sub-tasks
 
-The only one is `agent_before_settle` (`pi/extension.ts`), and only when the first call after a switch returned a provider error. It adds one `context_edit` (`replacement: null`) for the errored assistant message and `continue: true`, once, because a 400 is not retried and the run would end. Context: only that contentless message is dropped; the prefix is as before the failed call. Cache: the failed call cached nothing useful; the model it returns to may still hold its earlier prefix, which the plugin cannot see. Unit-tested with a fake Pi only (0 `switch-back-on-error` records in `traces/`).
+The only one is `agent_before_settle` (`pi/extension.ts`), and only when the first call after a switch returned a provider error. It adds one `context_edit` (`replacement: null`) for the errored assistant message and `continue: true`, once, because a 400 is not retried and the run would end. Context: only that contentless message is dropped; the prefix is as before the failed call. Cache: the model it returns to may still hold its earlier prefix; the plugin cannot see that. Unit-tested with a fake Pi only (0 `switch-back-on-error` records in `traces/`).
 
 ## Sub-task handoff
 
