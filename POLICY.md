@@ -11,7 +11,7 @@ Two models, two providers.
 | Higher | Config A, and Best when a rule below says so | Google AI Studio, direct | `gemini-4-hydrogen` |
 | Lower | Config B, and Best at the start of a task | OpenRouter free route | `nvidia/nemotron-3-ultra-550b-a55b:free` |
 
-Reference prices were checked by hand on **2026-12-11**. Higher is $1.50 in and $7.50 out per million tokens. Lower has no single list price. The router uses the lowest listed OpenRouter provider row: $0.158 in and $2.20 out. That is 9.493670886075948× on input and 3.4090909090909087× on output. The free route's invoice is $0. The router prices decisions with that row, and records actual spend as $0.
+Reference prices were checked by hand on **2026-12-12**. Higher is $1.50 in and $7.50 out per million tokens. Lower has no single list price. The router uses the lowest listed OpenRouter provider row: $0.158 in and $2.20 out. That is 9.493670886075948× on input and 3.4090909090909087× on output. The free route's invoice is $0. The router prices decisions with that row, and records actual spend as $0.
 
 Cache read is $0.075 (higher) and $0.08 (lower) per million. Cache-write premium is $0 for both. A cold prefix is billed at the input price.
 

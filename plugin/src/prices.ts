@@ -1,10 +1,10 @@
-// Reference prices. Checked by hand on 2026-12-11.
+// Reference prices. Checked by hand on 2026-12-12.
 // Actual invoices on the free routes are $0. Reference spend uses the rates
 // below so a switch has a price. The :free Nemotron route costs $0. That is
 // the invoice, not the gap. Nemotron has no single list price. The gap uses
 // the lowest listed OpenRouter provider row.
 
-export const PRICE_CHECKED_AT = "2026-12-11";
+export const PRICE_CHECKED_AT = "2026-12-12";
 
 export interface ModelPrice {
   provider: string;
@@ -20,7 +20,7 @@ export interface ModelPrice {
   source: string;
 }
 
-// Gemini 4 Hydrogen. Verified 2026-12-11 from the Google launch post, LiteLLM,
+// Gemini 4 Hydrogen. Verified 2026-12-12 from the Google launch post, LiteLLM,
 // and Bifrost. The launch-post URL was not recorded. Cache write is $0.
 export const HIGHER: ModelPrice = {
   provider: "google",
@@ -36,7 +36,7 @@ export const HIGHER: ModelPrice = {
 };
 
 // Lowest listed provider, no single list price.
-// OpenRouter's provider table on 2026-12-11 spans $0.158–$0.702 input and
+// OpenRouter's provider table on 2026-12-12 spans $0.158–$0.702 input and
 // $2.20–$3.30 output. This row is the low end, plus cache read $0.08.
 // The chosen row did not state a cache-write price, so the premium stays $0.
 // Alternative, Pi catalog, not used: input $0.60, output $2.40, cache read

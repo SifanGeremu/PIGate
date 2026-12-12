@@ -4,7 +4,7 @@ Confidence is how sure this claim is. None of these reach past the files named. 
 
 | Claim | Confidence | File |
 | --- | --- | --- |
-| On 11 Dec 2026 Gemini 4 Hydrogen is stored as $1.50 / $7.50, cache read $0.075, cache write $0. Nemotron has no single list price. The code uses the lowest listed OpenRouter row, $0.158 / $2.20, cache read $0.08. The gap from those rates is 9.493670886075948× input and 3.4090909090909087× output. | 0.7 | `plugin/src/prices.ts`, `tests/prices.test.ts`. Gemini was checked by hand that day from the Google launch post, LiteLLM, and Bifrost. Nemotron's figure changes if another provider row is used. |
+| On 12 Dec 2026 Gemini 4 Hydrogen is stored as $1.50 / $7.50, cache read $0.075, cache write $0. Nemotron has no single list price. The code uses the lowest listed OpenRouter row, $0.158 / $2.20, cache read $0.08. The gap from those rates is 9.493670886075948× input and 3.4090909090909087× output. | 0.7 | `plugin/src/prices.ts`, `tests/prices.test.ts`. Gemini was checked by hand that day from the Google launch post, LiteLLM, and Bifrost. Nemotron's figure changes if another provider row is used. |
 | The free routes are recorded as actual spend $0. | 0.7 | `plugin/src/prices.ts` `actualUsd`. This is what the code writes. It is not a provider invoice from this repo. |
 | A floor is applied after the engine, and task text cannot lower it. A broken floor key selects the higher model. | 0.9 | `tests/decide.test.ts`, `plugin/src/core/policy.ts` |
 | The two engines share one interface and are swapped without editing the policy. | 0.9 | `tests/decide.test.ts`, `plugin/src/core/engines/interface.ts` |

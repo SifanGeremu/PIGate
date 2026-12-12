@@ -8,7 +8,7 @@ test("reference prices have at least a 3x gap on input and output", () => {
   assert.ok(gap.output >= 3, `output gap ${gap.output}`);
   assert.equal(gap.input, 9.493670886075948);
   assert.equal(gap.output, 3.4090909090909087);
-  assert.equal(PRICE_CHECKED_AT, "2026-12-11");
+  assert.equal(PRICE_CHECKED_AT, "2026-12-12");
   assert.equal(HIGHER.inputPerMtok, 1.5);
   assert.equal(HIGHER.outputPerMtok, 7.5);
   assert.equal(HIGHER.cacheReadPerMtok, 0.075);
