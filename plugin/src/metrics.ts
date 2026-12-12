@@ -64,6 +64,27 @@ export function median(values: number[]): number | null {
  * Returns null when the run has no session file; [] when it has none from OpenAI.
  */
 export function openaiCallMs(runsDir: string, config: string, id: string): number[] | null {
+  return callMs(runsDir, config, id, (provider) => provider === "openai");
+}
+
+/**
+ * Same, for the Nemotron routes (openrouter, nvidia). Post-run. These runs were paced, and Pi's durationMs may include
+ * the pacing wait on calls that had one; the waits cannot be matched to calls. `paced` is true when the run's pi.txt
+ * has any `pace nemotron` line; an unpaced run's durations are exact.
+ */
+export function nemotronCallMs(runsDir: string, config: string, id: string): { ms: number[]; paced: boolean } | null {
+  const ms = callMs(runsDir, config, id, (provider) => provider === "openrouter" || provider === "nvidia");
+  if (ms === null) return null;
+  const harbor = join(runsDir, config, id, "harbor");
+  const job = readdirSync(harbor).sort().pop()!;
+  const paced = readdirSync(join(harbor, job)).some((trial) => {
+    const file = join(harbor, job, trial, "agent", "pi.txt");
+    return existsSync(file) && readFileSync(file, "utf8").includes("pace nemotron");
+  });
+  return { ms, paced };
+}
+
+function callMs(runsDir: string, config: string, id: string, wanted: (provider: string) => boolean): number[] | null {
   const harbor = join(runsDir, config, id, "harbor");
   if (!existsSync(harbor)) return null;
   const job = readdirSync(harbor).sort().pop();
@@ -78,7 +99,7 @@ export function openaiCallMs(runsDir: string, config: string, id: string): numbe
       for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
         if (!line.includes('"durationMs"')) continue;
         const m = (JSON.parse(line) as { message?: { role?: string; provider?: string; stopReason?: string; durationMs?: unknown } }).message;
-        if (m?.role === "assistant" && m.provider === "openai" && m.stopReason !== "error" && typeof m.durationMs === "number") out.push(m.durationMs);
+        if (m?.role === "assistant" && m.provider !== undefined && wanted(m.provider) && m.stopReason !== "error" && typeof m.durationMs === "number") out.push(m.durationMs);
       }
     }
   }

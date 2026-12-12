@@ -186,10 +186,10 @@ test("the summary and per-task tables give the requested figures, and say 'not r
   // A on "ok": 125 s from the Harbor trial; no latency anywhere; A has no pigate-traces so switches are not recorded
   const aOk = md.split("\n").find((l) => l.startsWith("| ok | A | true |"))!;
   assert.ok(aOk.includes(`$${aOne.toFixed(4)}`));
-  assert.ok(aOk.endsWith("| not recorded | 125 s | not recorded |"), aOk);
+  assert.ok(aOk.endsWith("| not recorded | not recorded | 125 s | not recorded |"), aOk);
   // Best on "costlier": one switch in its trace
   const bestCostlier = md.split("\n").find((l) => l.startsWith("| costlier | Best | false | $"))!;
-  assert.ok(bestCostlier.endsWith("| not recorded | not recorded | 1 |"), bestCostlier);
+  assert.ok(bestCostlier.endsWith("| not recorded | not recorded | not recorded | 1 |"), bestCostlier);
 });
 
 test("the receipt has the model mix and the cache hit rate", () => {
