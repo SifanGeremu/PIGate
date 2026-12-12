@@ -4,7 +4,7 @@ import { referenceForConfig, taskListPriceUsd, type PricedCall } from "./core/li
 import { PRICE_CHECKED_AT, priceGap } from "./prices.ts";
 import { readTraces, TRACE_FIELDS, type TraceRecord } from "./pi/traces.ts";
 import { assertNoKeyMaterial } from "./secrets.ts";
-import { cacheHitRate, callsFor, costSplit, median, medianLatencyMs, ms, NOT_RECORDED, pct, secs, switchCount, traceOf, usd, wallClockSeconds, type Split } from "./metrics.ts";
+import { cacheHitRate, callsFor, costSplit, median, openaiCallMs, ms, NOT_RECORDED, pct, secs, switchCount, traceOf, usd, wallClockSeconds, type Split } from "./metrics.ts";
 
 export const CONFIGS = ["A", "B", "Best"] as const;
 export type ConfigName = (typeof CONFIGS)[number];
@@ -390,7 +390,7 @@ function metricsSection(dir: string, runsDir: string, ids: string[], rows: Array
     let actual = 0;
     const allCalls: ReturnType<typeof callsFor> = [];
     const clocks: number[] = [];
-    const latencies: number[] = [];
+    const latencies: number[] = []; // pooled OpenAI call durations
     let switches: number | null = 0;
     for (const row of mine) {
       const trace = traceOf(dir, config, row.task_id);
@@ -399,7 +399,8 @@ function metricsSection(dir: string, runsDir: string, ids: string[], rows: Array
       const rowList = split.cachedInput + split.uncachedInput + split.output;
       const clock = wallClockSeconds(runsDir, config, row.task_id);
       const sw = switchCount(trace);
-      const lat = trace ? medianLatencyMs(trace) : null;
+      const durations = openaiCallMs(runsDir, config, row.task_id) ?? [];
+      const lat = median(durations);
       total.cachedInput += split.cachedInput;
       total.uncachedInput += split.uncachedInput;
       total.output += split.output;
@@ -407,7 +408,7 @@ function metricsSection(dir: string, runsDir: string, ids: string[], rows: Array
       actual += row.actual_usd;
       allCalls.push(...calls);
       if (clock !== null) clocks.push(clock);
-      if (lat !== null) latencies.push(lat);
+      latencies.push(...durations);
       switches = switches === null || sw === null ? null : switches + sw;
       perId.push(`| ${row.task_id} | ${config} | ${row.passed} | ${usd(rowList)} | ${usd(split.cachedInput)} | ${usd(split.uncachedInput)} | ${usd(split.output)} | ${usd(row.actual_usd)} | ${pct(cacheHitRate(calls))} | ${ms(lat)} | ${secs(clock)} | ${sw ?? NOT_RECORDED} |`);
     }
@@ -420,15 +421,15 @@ function metricsSection(dir: string, runsDir: string, ids: string[], rows: Array
   return [
     "## Summary per configuration",
     "",
-    "Computed by script from runs/<config>/<id>/result.json, the plugin traces, and Harbor's trial result.json. Passed is out of the held-out ids. Cost per passed task is the configuration's list-price total over all its finished runs divided by its passes. List price is computed, not paid: the provider-reported tokens times the published list price, split as cached input (cache reads), uncached input (fresh input plus cache writes at input price and the write premium), and output. Actual spend is the recorded actual_usd (OpenAI calls at list price from provider-reported tokens; the Nemotron routes 0), so it is not an invoice. Cache hit rate is cache-read tokens over all prompt tokens. A run cut short by a provider error still counts as finished and failed (see the cut-short list below). Wall-clock is Harbor's trial start to finish for the latest attempt, including container setup and the verifier; for B and Best it includes the 5 s Nemotron pacing waits. Median latency per LLM call is " + NOT_RECORDED + ": no trace records it. Switches are counted from each run's plugin trace. Dollar figures are rounded to 4 places.",
+    "Computed by script from runs/<config>/<id>/result.json, the plugin traces, and Harbor's trial result.json. Passed is out of the held-out ids. Cost per passed task is the configuration's list-price total over all its finished runs divided by its passes. List price is computed, not paid: the provider-reported tokens times the published list price, split as cached input (cache reads), uncached input (fresh input plus cache writes at input price and the write premium), and output. Actual spend is the recorded actual_usd (OpenAI calls at list price from provider-reported tokens; the Nemotron routes 0), so it is not an invoice. Cache hit rate is cache-read tokens over all prompt tokens. A run cut short by a provider error still counts as finished and failed (see the cut-short list below). Wall-clock is Harbor's trial start to finish for the latest attempt, including container setup and the verifier; for B and Best it includes the 5 s Nemotron pacing waits. Median latency per LLM call is Pi's own `durationMs` on each assistant message in the run's Pi session file, for OpenAI calls only (errored calls skipped). Nemotron calls are " + NOT_RECORDED + ": the 5 s pacing waits cannot be matched to single calls, so a Nemotron duration would have the wait in it. B has only Nemotron calls, so its latency is " + NOT_RECORDED + "; Best's figure covers only its OpenAI calls (after a switch). Switches are counted from each run's plugin trace. Dollar figures are rounded to 4 places.",
     "",
-    "| config | tasks passed | cost per passed task (list, computed, not paid) | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per call | median wall-clock per task | switches |",
+    "| config | tasks passed | cost per passed task (list, computed, not paid) | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per OpenAI call (Pi durationMs) | median wall-clock per task | switches |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...perConfig,
     "",
     "## Per task and configuration",
     "",
-    "| task | config | passed | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per call | wall-clock | switches |",
+    "| task | config | passed | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per OpenAI call (Pi durationMs) | wall-clock | switches |",
     "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...perId,
     "",

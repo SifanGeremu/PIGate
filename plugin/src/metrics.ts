@@ -56,10 +56,33 @@ export function median(values: number[]): number | null {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-/** Median per-call latency in ms from `latency_ms` on trace records. No run records it yet, so this is null today. */
-export function medianLatencyMs(trace: TraceRecord[]): number | null {
-  const values = trace.map((r) => (r as unknown as { latency_ms?: unknown }).latency_ms).filter((v): v is number => typeof v === "number");
-  return median(values);
+/**
+ * Pi's own per-call duration (`durationMs` on each assistant message in the Pi session file) for OpenAI calls, latest attempt.
+ * Errored calls are skipped. Nemotron calls are left out on purpose: the plugin paced them (5 s apart) and the waits
+ * cannot be matched to single calls (`pace nemotron` lines are written only when a wait happened and early attempts had none),
+ * so a Nemotron duration cannot be given without the wait in it. OpenAI calls were never paced.
+ * Returns null when the run has no session file; [] when it has none from OpenAI.
+ */
+export function openaiCallMs(runsDir: string, config: string, id: string): number[] | null {
+  const harbor = join(runsDir, config, id, "harbor");
+  if (!existsSync(harbor)) return null;
+  const job = readdirSync(harbor).sort().pop();
+  if (!job) return null;
+  const out: number[] = [];
+  let seen = false;
+  for (const trial of readdirSync(join(harbor, job))) {
+    const dir = join(harbor, job, trial, "agent", "pi", "sessions");
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir).filter((n) => n.endsWith(".jsonl"))) {
+      seen = true;
+      for (const line of readFileSync(join(dir, name), "utf8").split("\n")) {
+        if (!line.includes('"durationMs"')) continue;
+        const m = (JSON.parse(line) as { message?: { role?: string; provider?: string; stopReason?: string; durationMs?: unknown } }).message;
+        if (m?.role === "assistant" && m.provider === "openai" && m.stopReason !== "error" && typeof m.durationMs === "number") out.push(m.durationMs);
+      }
+    }
+  }
+  return seen ? out : null;
 }
 
 /** Seconds from Harbor's trial started_at to finished_at, latest attempt. Includes container setup and the verifier. */

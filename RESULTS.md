@@ -28,33 +28,33 @@ Price gap checked before this file was written, prices dated 2026-12-12: input 1
 
 ## Summary per configuration
 
-Computed by script from runs/<config>/<id>/result.json, the plugin traces, and Harbor's trial result.json. Passed is out of the held-out ids. Cost per passed task is the configuration's list-price total over all its finished runs divided by its passes. List price is computed, not paid: the provider-reported tokens times the published list price, split as cached input (cache reads), uncached input (fresh input plus cache writes at input price and the write premium), and output. Actual spend is the recorded actual_usd (OpenAI calls at list price from provider-reported tokens; the Nemotron routes 0), so it is not an invoice. Cache hit rate is cache-read tokens over all prompt tokens. A run cut short by a provider error still counts as finished and failed (see the cut-short list below). Wall-clock is Harbor's trial start to finish for the latest attempt, including container setup and the verifier; for B and Best it includes the 5 s Nemotron pacing waits. Median latency per LLM call is not recorded: no trace records it. Switches are counted from each run's plugin trace. Dollar figures are rounded to 4 places.
+Computed by script from runs/<config>/<id>/result.json, the plugin traces, and Harbor's trial result.json. Passed is out of the held-out ids. Cost per passed task is the configuration's list-price total over all its finished runs divided by its passes. List price is computed, not paid: the provider-reported tokens times the published list price, split as cached input (cache reads), uncached input (fresh input plus cache writes at input price and the write premium), and output. Actual spend is the recorded actual_usd (OpenAI calls at list price from provider-reported tokens; the Nemotron routes 0), so it is not an invoice. Cache hit rate is cache-read tokens over all prompt tokens. A run cut short by a provider error still counts as finished and failed (see the cut-short list below). Wall-clock is Harbor's trial start to finish for the latest attempt, including container setup and the verifier; for B and Best it includes the 5 s Nemotron pacing waits. Median latency per LLM call is Pi's own `durationMs` on each assistant message in the run's Pi session file, for OpenAI calls only (errored calls skipped). Nemotron calls are not recorded: the 5 s pacing waits cannot be matched to single calls, so a Nemotron duration would have the wait in it. B has only Nemotron calls, so its latency is not recorded; Best's figure covers only its OpenAI calls (after a switch). Switches are counted from each run's plugin trace. Dollar figures are rounded to 4 places.
 
-| config | tasks passed | cost per passed task (list, computed, not paid) | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per call | median wall-clock per task | switches |
+| config | tasks passed | cost per passed task (list, computed, not paid) | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per OpenAI call (Pi durationMs) | median wall-clock per task | switches |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| A | 2 of 5 (5 finished) | $0.6775 | $1.3549 | $0.3850 | $0.5564 | $0.4135 | $1.3549 | 94.5% | not recorded | 505 s | 0 |
+| A | 2 of 5 (5 finished) | $0.6775 | $1.3549 | $0.3850 | $0.5564 | $0.4135 | $1.3549 | 94.5% | 7373 ms | 505 s | 0 |
 | B | 1 of 5 (5 finished) | $0.3389 | $0.3389 | $0.2066 | $0.0643 | $0.0681 | $0.0000 | 86.4% | not recorded | 443 s | 0 |
-| Best | 0 of 5 (5 finished) | n/a: no passes | $0.9332 | $0.3147 | $0.3601 | $0.2584 | $0.8717 | 92.2% | not recorded | 658 s | 3 |
+| Best | 0 of 5 (5 finished) | n/a: no passes | $0.9332 | $0.3147 | $0.3601 | $0.2584 | $0.8717 | 92.2% | 6766 ms | 658 s | 3 |
 
 ## Per task and configuration
 
-| task | config | passed | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per call | wall-clock | switches |
+| task | config | passed | list total (computed, not paid) | list cached input | list uncached input | list output | actual spend | cache hit rate | median latency per OpenAI call (Pi durationMs) | wall-clock | switches |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| nesquena__hermes-webui-330_interface | A | false | $0.3202 | $0.0968 | $0.1433 | $0.0801 | $0.3202 | 94.4% | not recorded | 505 s | 0 |
-| pyinfra-dev__pyinfra-1679_interface | A | false | $0.1449 | $0.0233 | $0.0571 | $0.0645 | $0.1449 | 91.1% | not recorded | 472 s | 0 |
-| copier-org__copier-2646 | A | true | $0.2360 | $0.0631 | $0.0962 | $0.0767 | $0.2360 | 94.3% | not recorded | 779 s | 0 |
-| olofk__fusesoc-776_interface | A | true | $0.1350 | $0.0282 | $0.0705 | $0.0363 | $0.1350 | 90.9% | not recorded | 354 s | 0 |
-| sigma67__ytmusicapi-909_interface | A | false | $0.5188 | $0.1736 | $0.1894 | $0.1559 | $0.5188 | 95.8% | not recorded | 926 s | 0 |
+| nesquena__hermes-webui-330_interface | A | false | $0.3202 | $0.0968 | $0.1433 | $0.0801 | $0.3202 | 94.4% | 8140 ms | 505 s | 0 |
+| pyinfra-dev__pyinfra-1679_interface | A | false | $0.1449 | $0.0233 | $0.0571 | $0.0645 | $0.1449 | 91.1% | 6222 ms | 472 s | 0 |
+| copier-org__copier-2646 | A | true | $0.2360 | $0.0631 | $0.0962 | $0.0767 | $0.2360 | 94.3% | 6636 ms | 779 s | 0 |
+| olofk__fusesoc-776_interface | A | true | $0.1350 | $0.0282 | $0.0705 | $0.0363 | $0.1350 | 90.9% | 5105 ms | 354 s | 0 |
+| sigma67__ytmusicapi-909_interface | A | false | $0.5188 | $0.1736 | $0.1894 | $0.1559 | $0.5188 | 95.8% | 8442 ms | 926 s | 0 |
 | nesquena__hermes-webui-330_interface | B | false | $0.0125 | $0.0035 | $0.0083 | $0.0008 | $0.0000 | 45.6% | not recorded | 370 s | 0 |
 | pyinfra-dev__pyinfra-1679_interface | B | false | $0.2639 | $0.1764 | $0.0335 | $0.0540 | $0.0000 | 91.2% | not recorded | 1783 s | 0 |
 | copier-org__copier-2646 | B | false | $0.0081 | $0.0021 | $0.0042 | $0.0018 | $0.0000 | 49.7% | not recorded | 347 s | 0 |
 | olofk__fusesoc-776_interface | B | true | $0.0313 | $0.0147 | $0.0083 | $0.0083 | $0.0000 | 77.9% | not recorded | 443 s | 0 |
 | sigma67__ytmusicapi-909_interface | B | false | $0.0231 | $0.0098 | $0.0101 | $0.0031 | $0.0000 | 65.7% | not recorded | 494 s | 0 |
-| nesquena__hermes-webui-330_interface | Best | false | $0.4117 | $0.1586 | $0.1669 | $0.0862 | $0.3994 | 93.9% | not recorded | 753 s | 1 |
-| pyinfra-dev__pyinfra-1679_interface | Best | false | $0.1932 | $0.0486 | $0.0732 | $0.0715 | $0.1926 | 93.9% | not recorded | 678 s | 1 |
+| nesquena__hermes-webui-330_interface | Best | false | $0.4117 | $0.1586 | $0.1669 | $0.0862 | $0.3994 | 93.9% | 9395 ms | 753 s | 1 |
+| pyinfra-dev__pyinfra-1679_interface | Best | false | $0.1932 | $0.0486 | $0.0732 | $0.0715 | $0.1926 | 93.9% | 5489 ms | 678 s | 1 |
 | copier-org__copier-2646 | Best | false | $0.0113 | $0.0032 | $0.0060 | $0.0021 | $0.0000 | 50.8% | not recorded | 366 s | 0 |
 | olofk__fusesoc-776_interface | Best | false | $0.0367 | $0.0214 | $0.0088 | $0.0065 | $0.0000 | 82.7% | not recorded | 481 s | 0 |
-| sigma67__ytmusicapi-909_interface | Best | false | $0.2802 | $0.0830 | $0.1052 | $0.0921 | $0.2797 | 94.9% | not recorded | 658 s | 1 |
+| sigma67__ytmusicapi-909_interface | Best | false | $0.2802 | $0.0830 | $0.1052 | $0.0921 | $0.2797 | 94.9% | 6136 ms | 658 s | 1 |
 
 ## Where Best did worse than A
 

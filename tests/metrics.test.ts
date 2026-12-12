@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { referenceUsd } from "../plugin/src/prices.ts";
 import { priceFor } from "../plugin/src/core/cost.ts";
-import { cacheHitRate, costSplit, median, medianLatencyMs } from "../plugin/src/metrics.ts";
-import type { TraceRecord } from "../plugin/src/pi/traces.ts";
+import { cacheHitRate, costSplit, median, openaiCallMs } from "../plugin/src/metrics.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { HIGHER_MODEL, LOWER_MODEL } from "./session.ts";
 
 const usage = { input: 1_000, output: 500, cacheRead: 40_000, cacheWrite: 9_000 };
@@ -21,10 +23,19 @@ test("cache hit rate is cache reads over all prompt tokens; none gives null", ()
   assert.equal(cacheHitRate([{ model: HIGHER_MODEL, usage: { input: 0, output: 5 } }]), null);
 });
 
-test("median handles odd, even and empty; latency is null when no record has latency_ms", () => {
+test("median handles odd, even and empty", () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([4, 1, 2, 3]), 2.5);
   assert.equal(median([]), null);
-  assert.equal(medianLatencyMs([{ action: "stay" } as TraceRecord]), null);
-  assert.equal(medianLatencyMs([{ latency_ms: 10 }, { latency_ms: 30 }] as unknown as TraceRecord[]), 20);
+});
+
+test("latency comes from Pi's durationMs on OpenAI calls only; errors and Nemotron calls are skipped; no session is null", () => {
+  const runs = mkdtempSync(join(tmpdir(), "pigate-lat-"));
+  const dir = join(runs, "A", "x", "harbor", "job1", "trial1", "agent", "pi", "sessions");
+  mkdirSync(dir, { recursive: true });
+  const msg = (provider: string, durationMs: number, stopReason = "stop") => JSON.stringify({ type: "message", message: { role: "assistant", provider, durationMs, stopReason } });
+  writeFileSync(join(dir, "s.jsonl"), [msg("openai", 1000), msg("openai", 3000), msg("openai", 9999, "error"), msg("openrouter", 7000), JSON.stringify({ type: "session" })].join("\n"));
+  assert.deepEqual(openaiCallMs(runs, "A", "x"), [1000, 3000]);
+  assert.equal(openaiCallMs(runs, "A", "missing"), null);
+  assert.equal(median(openaiCallMs(runs, "A", "x")!), 2000);
 });
