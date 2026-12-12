@@ -1,5 +1,12 @@
 # Known gaps
 
+## Code after the held-out runs (tag `heldout-runs-code`)
+
+- Code changes after tag `heldout-runs-code` (commit `fff7a9c`) were made after the held-out runs. The traces and the run files come from the tagged code, not from the fixes below. `RESULTS.md` is regenerated from them by the current generator; the generator's extra columns were added after the tag.
+- I was asked to tag `ee33a00`; that commit already includes post-run code (`/route-off` pinning, the receipt's model mix and cache hit rate, the results columns), so I tagged `fff7a9c` instead.
+- Post-run changes so far: `e1a5ba7`, `0a48678`, `184df3a` (results columns, `/route-off`, receipt, latency from Pi `durationMs`). Later fixes in this file's "Post-run code fixes" section are marked the same way.
+- Some B attempts under `runs/B/` ran with code older than the last pre-tag commits (the key-check change at 19:14 local and earlier); `git log` shows the dates.
+
 ## Verified review items (12 Dec 2026, from `traces/`, `runs/` and the code; counts come from the trace files)
 
 a. **Effort was not the same across configs.** `pinned()` in `plugin/src/core/decide.ts` sets effort **high** for the higher model and **medium** for the lower one. Config A's decision records show `high` on every call in all five A traces, and each A run's `pi.txt` has a `thinking_level_changed` event to `high`. Config B's records show `medium`. The Pi session file of each A run shows `thinking_level_change` to medium and then to high (checked on `copier-org__copier-2646`: medium at 15:26:55.078, high 38 ms later, before the first call). So A did not run at "default effort", and effort is not separated from model: A versus B differs in both. Earlier lines and `MODEL_POOL.md` that said "default effort" were wrong and are corrected.

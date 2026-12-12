@@ -67,6 +67,10 @@ npm test
 
 Core tests do not start Pi.
 
+## Code after the held-out runs
+
+Tag `heldout-runs-code` marks the code that produced the held-out runs. Code changes after tag `heldout-runs-code` were made after the held-out runs. The traces and the run files come from the tagged code, not from the post-run fixes. `RESULTS.md` is regenerated from those run files and traces by the current generator, which gained its extra columns after the tag; its figures come from the same run files. The tag is on `fff7a9c`, the last commit before the first post-run code change (`e1a5ba7`); `ee33a00`, which was asked for, already contains post-run code (`/route-off` pinning, receipt fields, the results columns), so it is not the right commit. A few earlier B attempts under `runs/B/` were made with older code (see `git log`).
+
 ## Credits
 
 Pi is used, not forked: [earendil-works/pi](https://github.com/earendil-works/pi), package `@earendil-works/pi-coding-agent`. Harbor's Pi agent is used, not forked. No router implementation was copied.
